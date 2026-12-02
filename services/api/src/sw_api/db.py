@@ -22,6 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from .creative_schema import phase_three_schema
 from .media_schema import phase_two_schema
 
 metadata = MetaData()
@@ -167,6 +168,8 @@ replay_datasets = Table(
 
 
 media_catalog, media_runs, media_observations, media_tags = phase_two_schema(metadata)
+
+life_events, segment_embeddings, project_intents, storyboards, reshoot_tasks = phase_three_schema(metadata)
 
 
 def get_engine(url=None):

@@ -74,6 +74,129 @@
         "title": "Body_media_probe_api_v1_projects__project_id__phase_one_media_probe_post",
         "type": "object"
       },
+      "CoverageReport": {
+        "additionalProperties": false,
+        "properties": {
+          "covered_nodes": {
+            "minimum": 0.0,
+            "title": "Covered Nodes",
+            "type": "integer"
+          },
+          "duplicate_penalty_applied": {
+            "title": "Duplicate Penalty Applied",
+            "type": "boolean"
+          },
+          "missing_nodes": {
+            "minimum": 0.0,
+            "title": "Missing Nodes",
+            "type": "integer"
+          },
+          "node_scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Node Scores",
+            "type": "object"
+          },
+          "overall_coverage": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Overall Coverage",
+            "type": "number"
+          },
+          "total_nodes": {
+            "minimum": 0.0,
+            "title": "Total Nodes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "overall_coverage",
+          "total_nodes",
+          "covered_nodes",
+          "missing_nodes",
+          "duplicate_penalty_applied",
+          "node_scores"
+        ],
+        "title": "CoverageReport",
+        "type": "object"
+      },
+      "CreativeIntent": {
+        "additionalProperties": false,
+        "properties": {
+          "mood_arc": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Mood Arc",
+            "type": "array"
+          },
+          "must_include": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Must Include",
+            "type": "array"
+          },
+          "narrative_stages": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 3,
+            "title": "Narrative Stages",
+            "type": "array"
+          },
+          "pacing": {
+            "enum": [
+              "slow",
+              "medium",
+              "fast"
+            ],
+            "title": "Pacing",
+            "type": "string"
+          },
+          "target_duration_sec": {
+            "maximum": 28800.0,
+            "minimum": 5.0,
+            "title": "Target Duration Sec",
+            "type": "integer"
+          },
+          "theme": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Theme",
+            "type": "string"
+          },
+          "user_constraints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "User Constraints",
+            "type": "array"
+          },
+          "visual_style": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Visual Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "theme",
+          "target_duration_sec",
+          "narrative_stages",
+          "mood_arc",
+          "visual_style",
+          "pacing",
+          "must_include",
+          "user_constraints"
+        ],
+        "title": "CreativeIntent",
+        "type": "object"
+      },
       "ErrorBody": {
         "additionalProperties": false,
         "properties": {
@@ -124,6 +247,186 @@
           "request_id"
         ],
         "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "EventExtractRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          },
+          "window_hours": {
+            "default": 2.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 24.0,
+            "title": "Window Hours",
+            "type": "number"
+          }
+        },
+        "title": "EventExtractRequest",
+        "type": "object"
+      },
+      "EventExtractionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "embedding_calls": {
+            "minimum": 0.0,
+            "title": "Embedding Calls",
+            "type": "integer"
+          },
+          "embedding_dim": {
+            "const": 1024,
+            "default": 1024,
+            "title": "Embedding Dim",
+            "type": "integer"
+          },
+          "enriched_segments": {
+            "minimum": 0.0,
+            "title": "Enriched Segments",
+            "type": "integer"
+          },
+          "event_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Event Ids",
+            "type": "array"
+          },
+          "event_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Event Types",
+            "type": "array"
+          },
+          "events": {
+            "minimum": 0.0,
+            "title": "Events",
+            "type": "integer"
+          },
+          "groups": {
+            "minimum": 0.0,
+            "title": "Groups",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "segments": {
+            "minimum": 0.0,
+            "title": "Segments",
+            "type": "integer"
+          },
+          "skipped_segments": {
+            "minimum": 0.0,
+            "title": "Skipped Segments",
+            "type": "integer"
+          },
+          "time_window_hours": {
+            "exclusiveMinimum": 0.0,
+            "title": "Time Window Hours",
+            "type": "number"
+          }
+        },
+        "required": [
+          "project_id",
+          "segments",
+          "groups",
+          "events",
+          "event_ids",
+          "event_types",
+          "time_window_hours",
+          "enriched_segments",
+          "skipped_segments",
+          "embedding_calls",
+          "provider",
+          "model"
+        ],
+        "title": "EventExtractionResult",
+        "type": "object"
+      },
+      "EventHit": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "fusion_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fusion Score",
+            "type": "number"
+          },
+          "highlight_score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Highlight Score",
+            "type": "number"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "segment_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Segment Ids",
+            "type": "array"
+          },
+          "similarity_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity Score",
+            "type": "number"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_type",
+          "title",
+          "summary",
+          "mood",
+          "highlight_score",
+          "segment_ids",
+          "similarity_score",
+          "fusion_score"
+        ],
+        "title": "EventHit",
         "type": "object"
       },
       "Evidence": {
@@ -261,6 +564,92 @@
         "title": "EvidenceManifest",
         "type": "object"
       },
+      "FastTrackAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "composition_score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Composition Score",
+            "type": "number"
+          },
+          "latency_ms": {
+            "minimum": 0.0,
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "lighting_status": {
+            "enum": [
+              "good",
+              "underexposed",
+              "overexposed",
+              "backlit"
+            ],
+            "title": "Lighting Status",
+            "type": "string"
+          },
+          "quick_tips": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quick Tips",
+            "type": "array"
+          },
+          "sharpness_score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Sharpness Score",
+            "type": "number"
+          },
+          "stability_status": {
+            "enum": [
+              "stable",
+              "slight_shake",
+              "shaky"
+            ],
+            "title": "Stability Status",
+            "type": "string"
+          },
+          "subject_center": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Center"
+          },
+          "type": {
+            "const": "fast_track",
+            "default": "fast_track",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "composition_score",
+          "lighting_status",
+          "stability_status",
+          "sharpness_score",
+          "subject_center",
+          "quick_tips",
+          "latency_ms"
+        ],
+        "title": "FastTrackAnalysis",
+        "type": "object"
+      },
       "HumanEvidenceBinding": {
         "additionalProperties": false,
         "properties": {
@@ -339,6 +728,254 @@
           "label"
         ],
         "title": "HumanTag",
+        "type": "object"
+      },
+      "IntentParseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mood": {
+            "anyOf": [
+              {
+                "enum": [
+                  "warm",
+                  "nostalgic",
+                  "upbeat",
+                  "cinematic",
+                  "calm",
+                  "emotional"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "prompt_text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Prompt Text",
+            "type": "string"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          },
+          "target_duration_sec": {
+            "anyOf": [
+              {
+                "maximum": 28800.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Duration Sec"
+          }
+        },
+        "required": [
+          "prompt_text"
+        ],
+        "title": "IntentParseRequest",
+        "type": "object"
+      },
+      "IntentParseResult": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/CreativeIntent"
+          },
+          "is_mock": {
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "minimum": 0.0,
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id",
+          "revision",
+          "intent",
+          "provider",
+          "model",
+          "is_mock",
+          "latency_ms"
+        ],
+        "title": "IntentParseResult",
+        "type": "object"
+      },
+      "LifeEventList": {
+        "additionalProperties": false,
+        "properties": {
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LifeEventView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "LifeEventList",
+        "type": "object"
+      },
+      "LifeEventView": {
+        "additionalProperties": false,
+        "properties": {
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "highlight_score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Highlight Score",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "segment_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Segment Ids",
+            "type": "array"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "event_type",
+          "title",
+          "summary",
+          "mood",
+          "tags",
+          "start_time",
+          "end_time",
+          "highlight_score",
+          "segment_ids"
+        ],
+        "title": "LifeEventView",
         "type": "object"
       },
       "Login": {
@@ -693,6 +1330,164 @@
         "title": "MediaRunView",
         "type": "object"
       },
+      "NarrativeEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "from_node_id": {
+            "title": "From Node Id",
+            "type": "string"
+          },
+          "to_node_id": {
+            "title": "To Node Id",
+            "type": "string"
+          },
+          "transition_note": {
+            "title": "Transition Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_node_id",
+          "to_node_id",
+          "transition_note"
+        ],
+        "title": "NarrativeEdge",
+        "type": "object"
+      },
+      "NarrativeGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/NarrativeEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NarrativeNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "total_duration_budget_sec": {
+            "minimum": 0.0,
+            "title": "Total Duration Budget Sec",
+            "type": "number"
+          }
+        },
+        "required": [
+          "nodes",
+          "edges",
+          "total_duration_budget_sec"
+        ],
+        "title": "NarrativeGraph",
+        "type": "object"
+      },
+      "NarrativeNode": {
+        "additionalProperties": false,
+        "properties": {
+          "camera_movement": {
+            "title": "Camera Movement",
+            "type": "string"
+          },
+          "coverage_score": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Coverage Score",
+            "type": "number"
+          },
+          "duration_budget_sec": {
+            "minimum": 0.0,
+            "title": "Duration Budget Sec",
+            "type": "number"
+          },
+          "goal": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "is_missing": {
+            "default": false,
+            "title": "Is Missing",
+            "type": "boolean"
+          },
+          "matched_segment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Matched Segment Ids",
+            "type": "array"
+          },
+          "missing_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Reason"
+          },
+          "node_id": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Node Id",
+            "type": "string"
+          },
+          "order_index": {
+            "minimum": 0.0,
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "required_visuals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Visuals",
+            "type": "array"
+          },
+          "shot_type": {
+            "title": "Shot Type",
+            "type": "string"
+          },
+          "stage": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Stage",
+            "type": "string"
+          },
+          "target_mood": {
+            "title": "Target Mood",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "order_index",
+          "stage",
+          "title",
+          "goal",
+          "target_mood",
+          "duration_budget_sec",
+          "required_visuals",
+          "shot_type",
+          "camera_movement"
+        ],
+        "title": "NarrativeNode",
+        "type": "object"
+      },
       "NewProject": {
         "additionalProperties": false,
         "properties": {
@@ -815,6 +1610,185 @@
         "title": "Register",
         "type": "object"
       },
+      "ReshootFulfillRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "new_asset_id": {
+            "format": "uuid",
+            "title": "New Asset Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_asset_id"
+        ],
+        "title": "ReshootFulfillRequest",
+        "type": "object"
+      },
+      "ReshootFulfillResult": {
+        "additionalProperties": false,
+        "properties": {
+          "new_coverage": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "New Coverage",
+            "type": "number"
+          },
+          "previous_coverage": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Previous Coverage",
+            "type": "number"
+          },
+          "storyboard": {
+            "$ref": "#/components/schemas/StoryboardView"
+          },
+          "task": {
+            "$ref": "#/components/schemas/ReshootTaskView"
+          }
+        },
+        "required": [
+          "previous_coverage",
+          "new_coverage",
+          "task",
+          "storyboard"
+        ],
+        "title": "ReshootFulfillResult",
+        "type": "object"
+      },
+      "ReshootTaskUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "completed",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ReshootTaskUpdate",
+        "type": "object"
+      },
+      "ReshootTaskView": {
+        "additionalProperties": false,
+        "properties": {
+          "camera_movement": {
+            "title": "Camera Movement",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "fulfilled_asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled Asset Id"
+          },
+          "guidance_text": {
+            "minLength": 1,
+            "title": "Guidance Text",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "missing_reason": {
+            "title": "Missing Reason",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_stage": {
+            "title": "Node Stage",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "shot_type": {
+            "title": "Shot Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "completed",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "storyboard_id": {
+            "format": "uuid",
+            "title": "Storyboard Id",
+            "type": "string"
+          },
+          "suggested_duration_sec": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Suggested Duration Sec",
+            "type": "integer"
+          },
+          "target_mood": {
+            "title": "Target Mood",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "storyboard_id",
+          "node_id",
+          "node_stage",
+          "missing_reason",
+          "guidance_text",
+          "shot_type",
+          "camera_movement",
+          "target_mood",
+          "suggested_duration_sec",
+          "priority",
+          "status",
+          "fulfilled_asset_id"
+        ],
+        "title": "ReshootTaskView",
+        "type": "object"
+      },
       "Segment": {
         "additionalProperties": false,
         "properties": {
@@ -858,6 +1832,637 @@
           "out_ms"
         ],
         "title": "Segment",
+        "type": "object"
+      },
+      "SegmentHit": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "fusion_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fusion Score",
+            "type": "number"
+          },
+          "in_ms": {
+            "minimum": 0.0,
+            "title": "In Ms",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "out_ms": {
+            "exclusiveMinimum": 0.0,
+            "title": "Out Ms",
+            "type": "integer"
+          },
+          "quality_score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Quality Score",
+            "type": "number"
+          },
+          "segment_id": {
+            "format": "uuid",
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "similarity_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity Score",
+            "type": "number"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "transcript": {
+            "title": "Transcript",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "asset_id",
+          "name",
+          "in_ms",
+          "out_ms",
+          "caption",
+          "transcript",
+          "tags",
+          "quality_score",
+          "similarity_score",
+          "fusion_score"
+        ],
+        "title": "SegmentHit",
+        "type": "object"
+      },
+      "SemanticSearchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "event_type": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "query": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target": {
+            "default": "all",
+            "enum": [
+              "all",
+              "segments",
+              "events"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 10,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "SemanticSearchRequest",
+        "type": "object"
+      },
+      "SemanticSearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "dialect": {
+            "title": "Dialect",
+            "type": "string"
+          },
+          "embedding_dim": {
+            "const": 1024,
+            "default": 1024,
+            "title": "Embedding Dim",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventHit"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentHit"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "target": {
+            "enum": [
+              "all",
+              "segments",
+              "events"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "took_ms": {
+            "minimum": 0.0,
+            "title": "Took Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "query",
+          "target",
+          "dialect",
+          "segments",
+          "events",
+          "took_ms"
+        ],
+        "title": "SemanticSearchResult",
+        "type": "object"
+      },
+      "SemanticTrackAdvice": {
+        "additionalProperties": false,
+        "properties": {
+          "camera_movement": {
+            "enum": [
+              "push_in",
+              "pull_out",
+              "pan",
+              "follow",
+              "static",
+              "tilt"
+            ],
+            "title": "Camera Movement",
+            "type": "string"
+          },
+          "framing_tip": {
+            "minLength": 1,
+            "title": "Framing Tip",
+            "type": "string"
+          },
+          "latency_ms": {
+            "minimum": 0.0,
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "scene": {
+            "minLength": 1,
+            "title": "Scene",
+            "type": "string"
+          },
+          "spoken_guidance": {
+            "minLength": 1,
+            "title": "Spoken Guidance",
+            "type": "string"
+          },
+          "suggested_duration_sec": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Suggested Duration Sec",
+            "type": "integer"
+          },
+          "task_progress_hint": {
+            "minLength": 1,
+            "title": "Task Progress Hint",
+            "type": "string"
+          },
+          "type": {
+            "const": "semantic_advice",
+            "default": "semantic_advice",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "camera_movement",
+          "suggested_duration_sec",
+          "framing_tip",
+          "task_progress_hint",
+          "spoken_guidance",
+          "scene",
+          "latency_ms"
+        ],
+        "title": "SemanticTrackAdvice",
+        "type": "object"
+      },
+      "ShootingChecklist": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShootingChecklistItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "latency_ms": {
+            "minimum": 0.0,
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          },
+          "theme": {
+            "title": "Theme",
+            "type": "string"
+          },
+          "total": {
+            "maximum": 8.0,
+            "minimum": 5.0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "user_intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Intent"
+          }
+        },
+        "required": [
+          "project_id",
+          "theme",
+          "style",
+          "mood",
+          "user_intent",
+          "total",
+          "items",
+          "provider",
+          "model",
+          "latency_ms"
+        ],
+        "title": "ShootingChecklist",
+        "type": "object"
+      },
+      "ShootingChecklistItem": {
+        "additionalProperties": false,
+        "properties": {
+          "camera_movement": {
+            "title": "Camera Movement",
+            "type": "string"
+          },
+          "composition_tip": {
+            "title": "Composition Tip",
+            "type": "string"
+          },
+          "priority": {
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "shot_type": {
+            "title": "Shot Type",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "开场",
+              "发展",
+              "转折",
+              "高潮",
+              "收尾"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "suggested_duration_sec": {
+            "maximum": 15.0,
+            "minimum": 2.0,
+            "title": "Suggested Duration Sec",
+            "type": "integer"
+          },
+          "target_mood": {
+            "title": "Target Mood",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "stage",
+          "title",
+          "shot_type",
+          "camera_movement",
+          "composition_tip",
+          "suggested_duration_sec",
+          "target_mood",
+          "priority"
+        ],
+        "title": "ShootingChecklistItem",
+        "type": "object"
+      },
+      "ShootingChecklistRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "item_count": {
+            "default": 6,
+            "maximum": 8.0,
+            "minimum": 5.0,
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "user_intent": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Intent"
+          }
+        },
+        "title": "ShootingChecklistRequest",
+        "type": "object"
+      },
+      "ShootingFrameAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "client_ts_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Ts Ms"
+          },
+          "fast_track": {
+            "$ref": "#/components/schemas/FastTrackAnalysis"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "semantic_advice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SemanticTrackAdvice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "project_id",
+          "client_ts_ms",
+          "fast_track"
+        ],
+        "title": "ShootingFrameAnalysis",
+        "type": "object"
+      },
+      "ShootingFrameRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "active_task_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Task Id"
+          },
+          "active_task_title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Task Title"
+          },
+          "client_ts_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Ts Ms"
+          },
+          "frame_base64": {
+            "maxLength": 8000000,
+            "minLength": 1,
+            "title": "Frame Base64",
+            "type": "string"
+          },
+          "request_vlm_advice": {
+            "default": false,
+            "title": "Request Vlm Advice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "frame_base64"
+        ],
+        "title": "ShootingFrameRequest",
+        "type": "object"
+      },
+      "StoryboardGenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage_threshold": {
+            "default": 0.6,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Coverage Threshold",
+            "type": "number"
+          },
+          "prompt_override": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Override"
+          }
+        },
+        "title": "StoryboardGenerateRequest",
+        "type": "object"
+      },
+      "StoryboardView": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage_report": {
+            "$ref": "#/components/schemas/CoverageReport"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "missing_node_count": {
+            "minimum": 0.0,
+            "title": "Missing Node Count",
+            "type": "integer"
+          },
+          "narrative_graph": {
+            "$ref": "#/components/schemas/NarrativeGraph"
+          },
+          "outline_text": {
+            "title": "Outline Text",
+            "type": "string"
+          },
+          "overall_coverage": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Overall Coverage",
+            "type": "number"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "reshoot_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReshootTaskView"
+            },
+            "title": "Reshoot Tasks",
+            "type": "array"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "version",
+          "outline_text",
+          "narrative_graph",
+          "coverage_report",
+          "overall_coverage",
+          "missing_node_count",
+          "reshoot_tasks"
+        ],
+        "title": "StoryboardView",
         "type": "object"
       },
       "TimedSpeech": {
@@ -1739,6 +3344,406 @@
           }
         },
         "summary": "Read Project"
+      }
+    },
+    "/api/v1/projects/{project_id}/events": {
+      "get": {
+        "operationId": "list_events_api_v1_projects__project_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "event_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mood",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mood"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifeEventList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Events",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/events/extract": {
+      "post": {
+        "operationId": "extract_events_api_v1_projects__project_id__events_extract_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EventExtractRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventExtractionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Extract Events",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/intent": {
+      "post": {
+        "operationId": "parse_intent_api_v1_projects__project_id__intent_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntentParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentParseResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Parse Intent",
+        "tags": [
+          "creative"
+        ]
       }
     },
     "/api/v1/projects/{project_id}/materials/analyses/{analysis_run_id}/preview": {
@@ -3653,6 +5658,988 @@
           }
         },
         "summary": "Evidence"
+      }
+    },
+    "/api/v1/projects/{project_id}/reshoot-tasks": {
+      "get": {
+        "operationId": "list_reshoot_tasks_api_v1_projects__project_id__reshoot_tasks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReshootTaskView"
+                  },
+                  "title": "Response List Reshoot Tasks Api V1 Projects  Project Id  Reshoot Tasks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Reshoot Tasks",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/search": {
+      "post": {
+        "operationId": "search_events_api_v1_projects__project_id__search_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemanticSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticSearchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Search Events",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/shooting-checklist": {
+      "post": {
+        "operationId": "shooting_checklist_api_v1_projects__project_id__shooting_checklist_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ShootingChecklistRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShootingChecklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Shooting Checklist",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/shooting/analyze-frame": {
+      "post": {
+        "operationId": "analyze_frame_api_v1_projects__project_id__shooting_analyze_frame_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShootingFrameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShootingFrameAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Analyze Frame",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/storyboard": {
+      "get": {
+        "operationId": "read_storyboard_api_v1_projects__project_id__storyboard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Storyboard",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/storyboard/generate": {
+      "post": {
+        "operationId": "generate_storyboard_api_v1_projects__project_id__storyboard_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StoryboardGenerateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Generate Storyboard",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/reshoot-tasks/{task_id}": {
+      "patch": {
+        "operationId": "update_reshoot_task_api_v1_reshoot_tasks__task_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReshootTaskUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReshootTaskView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Update Reshoot Task",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/reshoot-tasks/{task_id}/fulfill": {
+      "post": {
+        "operationId": "fulfill_reshoot_task_api_v1_reshoot_tasks__task_id__fulfill_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReshootFulfillRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReshootFulfillResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Fulfill Reshoot Task",
+        "tags": [
+          "creative"
+        ]
       }
     }
   }

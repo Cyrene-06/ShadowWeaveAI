@@ -22,6 +22,8 @@ from sqlalchemy.exc import IntegrityError
 
 from sw_contracts import Contract, Project, EvidenceManifest, ErrorEnvelope, digest
 from sw_contracts.validation import RuleError, resolve_manifest
+from sw_ai.providers import ProviderRegistry
+from sw_ai.shooting import ShootingAdvisor
 from . import db as tables
 from .auth import passwords, verify_password, issue_tokens, token_hash
 
@@ -82,11 +84,17 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
     )
     app.state.engine = engine
     app.state.artifact_dir = artifact_dir
+    # One provider bundle + one shooting advisor per app, so a test or a deployment can
+    # swap the VLM without touching module globals (see ProviderRegistry).
+    app.state.providers = ProviderRegistry()
+    app.state.shooting_advisor = ShootingAdvisor(
+        vlm_getter=lambda: app.state.providers.vlm
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     attempts = defaultdict(deque)
@@ -541,6 +549,15 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
     from .materials import material_routes
 
     app.include_router(material_routes(artifact_dir, engine, db_session, user, authenticate, project_access))
+
+    from .creative import creative_routes
+
+    app.include_router(
+        creative_routes(
+            engine, db_session, user, authenticate, project_access,
+            app.state.providers, app.state.shooting_advisor,
+        )
+    )
     return app
 
 
