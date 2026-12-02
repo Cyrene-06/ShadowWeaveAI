@@ -21,6 +21,8 @@ dependencies = [
     "httpx",
     "openai",
     "opencv-python-headless",
+    "langgraph",
+    "edge-tts",
 ]
 
 [project.optional-dependencies]

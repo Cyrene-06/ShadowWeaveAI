@@ -613,7 +613,10 @@ def test_alembic_0003_matches_metadata_and_round_trips(tmp_path, monkeypatch):
     assert migration["revision"] == "0003_creative_events_reshoot"
     assert migration["down_revision"] == "0002"  # 0002_media_catalog.py
 
-    command.upgrade(config, "head")
+    # Stop at 0003: later revisions (0004) add their own tables and are covered by
+    # their own migration test.
+    revision = "0003_creative_events_reshoot"
+    command.upgrade(config, revision)
     engine = create_engine(url)
     inspector = inspect(engine)
     names = set(inspector.get_table_names())
@@ -621,16 +624,14 @@ def test_alembic_0003_matches_metadata_and_round_trips(tmp_path, monkeypatch):
     # Phase 1/2 tables are untouched and still present.
     assert {"users", "projects", "segments", "assets", "media_catalog", "media_observations"} <= names
     with engine.connect() as connection:
-        assert connection.execute(text("select version_num from alembic_version")).scalar() == (
-            "0003_creative_events_reshoot"
-        )
+        assert connection.execute(text("select version_num from alembic_version")).scalar() == revision
     for name in CREATIVE_TABLES:
         migrated = {column["name"] for column in inspector.get_columns(name)}
         assert migrated == {column.name for column in tables.metadata.tables[name].columns}, name
 
     command.downgrade(config, "base")
     assert not set(CREATIVE_TABLES) & set(inspect(engine).get_table_names())
-    command.upgrade(config, "head")
+    command.upgrade(config, revision)
     assert set(CREATIVE_TABLES) <= set(inspect(engine).get_table_names())
     engine.dispose()
     command.downgrade(config, "base")

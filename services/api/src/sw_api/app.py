@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sw_contracts import Contract, Project, EvidenceManifest, ErrorEnvelope, digest
 from sw_contracts.validation import RuleError, resolve_manifest
 from sw_ai.providers import ProviderRegistry
+from sw_ai.renderer import get_tts_provider
 from sw_ai.shooting import ShootingAdvisor
 from . import db as tables
 from .auth import passwords, verify_password, issue_tokens, token_hash
@@ -90,6 +91,9 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
     app.state.shooting_advisor = ShootingAdvisor(
         vlm_getter=lambda: app.state.providers.vlm
     )
+    # One TTS provider per app: MOCK_AI=true (default) synthesises a local WAV, so a
+    # render never needs network access or an API key.
+    app.state.tts_provider = get_tts_provider(cost_meter=app.state.providers.cost_meter)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -558,6 +562,23 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
             app.state.providers, app.state.shooting_advisor,
         )
     )
+
+    # Phase 6-8: preset BGM library, the LangGraph director, EDL versions/rendering
+    # and the quantitative dashboard. Each router reuses the same auth closure.
+    from .agents import agent_routes
+    from .bgm import bgm_routes
+    from .edl import edl_routes
+    from .metrics import metrics_routes
+
+    app.include_router(bgm_routes(engine, db_session, user))
+    app.include_router(agent_routes(engine, db_session, user, project_access, app.state.providers))
+    app.include_router(
+        edl_routes(
+            engine, db_session, user, project_access, app.state.providers,
+            artifact_dir, app.state.tts_provider,
+        )
+    )
+    app.include_router(metrics_routes(engine, db_session, user, project_access, app.state.providers))
     return app
 
 
