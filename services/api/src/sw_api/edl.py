@@ -13,10 +13,13 @@ the content came from, which makes the chain auditable and rollback reversible.
 from __future__ import annotations
 
 import time
+from datetime import timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Query
+import jwt
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import FileResponse
 from sqlalchemy import func, insert, select, update
 
 from sw_ai import bgm_library
@@ -43,6 +46,9 @@ from .bgm import library_rows, seed_library
 
 #: Sub-directory of the artifact root that receives rendered MP4 files.
 RENDER_SUBDIR = "renders"
+VIDEO_TOKEN_AUDIENCE = "shadowweave-edl-video"
+VIDEO_TOKEN_TTL = timedelta(minutes=15)
+MP4_CONTENT = {"video/mp4": {"schema": {"type": "string", "format": "binary"}}}
 
 
 def project_segments(db, project_id: str) -> dict[str, dict]:
@@ -95,7 +101,7 @@ def project_segments(db, project_id: str) -> dict[str, dict]:
 
 
 def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
-               tts: TTSProvider) -> APIRouter:
+               tts: TTSProvider, *, jwt_secret: str) -> APIRouter:
     router = APIRouter(tags=["edl"])
     root = Path(artifact_dir)
 
@@ -110,6 +116,17 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
         if not row:
             raise RuleError("NOT_FOUND", f"EDL 版本 v{version} 不存在")
         return row
+
+    def rendered_video(db, project_id: UUID, version: int, uid: str) -> Path:
+        access(db, project_id, uid)
+        row = load_version(db, str(project_id), version)
+        if row["render_status"] != "completed" or not row["output_video_path"]:
+            raise RuleError("NOT_FOUND", f"EDL 版本 v{version} 尚未生成成片")
+        folder = root.resolve() / RENDER_SUBDIR / str(project_id)
+        path = (root / row["output_video_path"]).resolve()
+        if not path.is_relative_to(folder) or not path.is_file():
+            raise RuleError("NOT_FOUND", f"EDL 版本 v{version} 的成片文件不可用")
+        return path
 
     def version_or_latest(db, project_id: str, version: int | None):
         if version is None:
@@ -242,6 +259,57 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
     def read_version(project_id: UUID, version: int, uid=Depends(user), db=Depends(db_session)):
         access(db, project_id, uid)
         return detail(load_version(db, str(project_id), version))
+
+    @router.post("/api/v1/projects/{project_id}/edl/{version}/video-token")
+    def issue_video_token(project_id: UUID, version: int, uid=Depends(user), db=Depends(db_session)):
+        """Issue a short-lived JWT for native browser video elements."""
+        rendered_video(db, project_id, version, uid)
+        current = t.now()
+        token = jwt.encode(
+            {
+                "sub": uid,
+                "aud": VIDEO_TOKEN_AUDIENCE,
+                "iss": "shadowweave",
+                "iat": current,
+                "exp": current + VIDEO_TOKEN_TTL,
+                "project_id": str(project_id),
+                "version": version,
+            },
+            jwt_secret,
+            algorithm="HS256",
+        )
+        return {"token": token, "expires_in": int(VIDEO_TOKEN_TTL.total_seconds())}
+
+    @router.get(
+        "/api/v1/projects/{project_id}/edl/{version}/video",
+        response_class=FileResponse,
+        responses={
+            200: {"content": MP4_CONTENT},
+            206: {"description": "Partial Content", "content": MP4_CONTENT},
+        },
+    )
+    def read_video(project_id: UUID, version: int, request: Request,
+                   token: str | None = None, db=Depends(db_session, scope="function")):
+        """Stream the rendered MP4 with an access token or a scoped playback JWT."""
+        if "authorization" in request.headers or token is None:
+            uid = user(request, db)
+        else:
+            try:
+                claims = jwt.decode(
+                    token, jwt_secret, algorithms=["HS256"],
+                    audience=VIDEO_TOKEN_AUDIENCE, issuer="shadowweave",
+                    options={"require": ["sub", "exp"]},
+                )
+                uid = str(UUID(claims["sub"]))
+            except (jwt.PyJWTError, ValueError):
+                raise RuleError("UNAUTHENTICATED", "A valid playback token is required") from None
+            if claims.get("project_id") != str(project_id) or claims.get("version") != version:
+                raise RuleError("NOT_FOUND", "Rendered video not found")
+        return FileResponse(
+            rendered_video(db, project_id, version, uid),
+            media_type="video/mp4",
+            headers={"X-Content-Type-Options": "nosniff"},
+        )
 
     @router.patch("/api/v1/projects/{project_id}/edl/{version}", response_model=EDLVersionDetail)
     def patch_version(project_id: UUID, version: int, body: EDLManualUpdateRequest,

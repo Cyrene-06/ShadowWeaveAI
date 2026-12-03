@@ -74,10 +74,13 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
         secret = secret_path.read_text(encoding="utf-8")
     if len(secret) < 32:
         raise RuntimeError("JWT_SECRET must be at least 32 characters")
-    origins = os.environ.get(
+    configured_origins = os.environ.get(
         "WEB_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080",
-    ).split(",")
+    )
+    origins = [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
+    wildcard_origin = "*" in origins
+    trusted_origins = set(origins) - {"*"}
     app = FastAPI(
         title="ShadowWeaveAI Phase One",
         version="0.1.0",
@@ -96,10 +99,11 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
     app.state.tts_provider = get_tts_provider(cost_meter=app.state.providers.cost_meter)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=origins,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        allow_origins=["*"] if wildcard_origin else origins,
+        allow_credentials=not wildcard_origin,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Range"],
+        expose_headers=["Content-Range", "Accept-Ranges", "Content-Length", "X-Request-ID"],
     )
     attempts = defaultdict(deque)
 
@@ -242,7 +246,7 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
         raw = body.refresh_token or request.cookies.get("sw_refresh")
         if not raw:
             raise RuleError("UNAUTHENTICATED", "Refresh token required")
-        if body.refresh_token is None and request.headers.get("Origin") not in origins:
+        if body.refresh_token is None and request.headers.get("Origin") not in trusted_origins:
             raise RuleError("FORBIDDEN", "Cookie refresh requires a trusted Origin")
         row = (
             db.execute(
@@ -575,7 +579,7 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
     app.include_router(
         edl_routes(
             engine, db_session, user, project_access, app.state.providers,
-            artifact_dir, app.state.tts_provider,
+            artifact_dir, app.state.tts_provider, jwt_secret=secret,
         )
     )
     app.include_router(metrics_routes(engine, db_session, user, project_access, app.state.providers))
