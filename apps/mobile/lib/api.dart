@@ -262,7 +262,7 @@ class ShadowApi {
     method: 'POST',
     body: {
       'force': force,
-      if (windowHours != null) 'window_hours': windowHours,
+      'window_hours': ?windowHours,
     },
   );
 
@@ -272,8 +272,8 @@ class ShadowApi {
     String? mood,
   }) => _object(
     _withQuery('/projects/$projectId/events', {
-      if (eventType != null) 'event_type': eventType,
-      if (mood != null) 'mood': mood,
+      'event_type': ?eventType,
+      'mood': ?mood,
     }),
   );
 
@@ -291,8 +291,8 @@ class ShadowApi {
       'query': query,
       'target': target,
       'top_k': topK,
-      if (eventType != null) 'event_type': eventType,
-      if (mood != null) 'mood': mood,
+      'event_type': ?eventType,
+      'mood': ?mood,
     },
   );
 
@@ -304,8 +304,8 @@ class ShadowApi {
     '/projects/$projectId/shooting-checklist',
     method: 'POST',
     body: {
-      if (userIntent != null) 'user_intent': userIntent,
-      if (itemCount != null) 'item_count': itemCount,
+      'user_intent': ?userIntent,
+      'item_count': ?itemCount,
     },
   );
 
@@ -321,9 +321,9 @@ class ShadowApi {
     method: 'POST',
     body: {
       'frame_base64': base64Encode(bytes),
-      if (clientTsMs != null) 'client_ts_ms': clientTsMs,
-      if (activeTaskId != null) 'active_task_id': activeTaskId,
-      if (activeTaskTitle != null) 'active_task_title': activeTaskTitle,
+      'client_ts_ms': ?clientTsMs,
+      'active_task_id': ?activeTaskId,
+      'active_task_title': ?activeTaskTitle,
       'request_vlm_advice': requestVlmAdvice,
     },
   );
@@ -339,9 +339,9 @@ class ShadowApi {
     method: 'POST',
     body: {
       'prompt_text': promptText,
-      if (targetDurationSec != null) 'target_duration_sec': targetDurationSec,
-      if (style != null) 'style': style,
-      if (mood != null) 'mood': mood,
+      'target_duration_sec': ?targetDurationSec,
+      'style': ?style,
+      'mood': ?mood,
     },
   );
 
@@ -353,8 +353,8 @@ class ShadowApi {
     '/projects/$projectId/storyboard/generate',
     method: 'POST',
     body: {
-      if (coverageThreshold != null) 'coverage_threshold': coverageThreshold,
-      if (promptOverride != null) 'prompt_override': promptOverride,
+      'coverage_threshold': ?coverageThreshold,
+      'prompt_override': ?promptOverride,
     },
   );
 
@@ -388,9 +388,9 @@ class ShadowApi {
     String? energyLevel,
   }) => _object(
     _withQuery('/bgm', {
-      if (mood != null) 'mood': mood,
-      if (style != null) 'style': style,
-      if (energyLevel != null) 'energy_level': energyLevel,
+      'mood': ?mood,
+      'style': ?style,
+      'energy_level': ?energyLevel,
     }),
   );
 
@@ -401,9 +401,9 @@ class ShadowApi {
     int? limit,
   }) => _object(
     _withQuery('/bgm/recommend', {
-      if (mood != null) 'mood': mood,
-      if (style != null) 'style': style,
-      if (energyLevel != null) 'energy_level': energyLevel,
+      'mood': ?mood,
+      'style': ?style,
+      'energy_level': ?energyLevel,
       if (limit != null) 'limit': limit.toString(),
     }),
   );
@@ -417,9 +417,9 @@ class ShadowApi {
     '/projects/$projectId/agents/run',
     method: 'POST',
     body: {
-      if (prompt != null) 'prompt': prompt,
+      'prompt': ?prompt,
       'auto_skip_missing': autoSkipMissing,
-      if (coverageThreshold != null) 'coverage_threshold': coverageThreshold,
+      'coverage_threshold': ?coverageThreshold,
     },
   );
 
@@ -431,7 +431,7 @@ class ShadowApi {
   }) => _object(
     '/projects/$projectId/agents/${Uri.encodeComponent(threadId)}/confirm',
     method: 'POST',
-    body: {'action': action, if (note != null) 'note': note},
+    body: {'action': action, 'note': ?note},
   );
 
   Future<List<Map<String, dynamic>>> agentRuns(
@@ -439,7 +439,7 @@ class ShadowApi {
     String? threadId,
   }) => _objects(
     _withQuery('/projects/$projectId/agents/runs', {
-      if (threadId != null) 'thread_id': threadId,
+      'thread_id': ?threadId,
     }),
   );
 
@@ -461,7 +461,7 @@ class ShadowApi {
     method: 'POST',
     body: {
       'instruction': instruction,
-      if (baseVersion != null) 'base_version': baseVersion,
+      'base_version': ?baseVersion,
     },
   );
 
