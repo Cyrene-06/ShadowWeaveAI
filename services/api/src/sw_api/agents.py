@@ -148,7 +148,8 @@ class DirectorSession:
             or 0
         ) + 1
         storyboard_id = str(uuid4())
-        self.db.execute(
+        t.insert_version(
+            self.db,
             insert(t.storyboards).values(
                 id=storyboard_id,
                 project_id=self.project_id,
@@ -255,7 +256,8 @@ class DirectorSession:
             or 0
         )
         version = previous + 1
-        self.db.execute(
+        t.insert_version(
+            self.db,
             insert(t.edl_versions).values(
                 id=str(uuid4()),
                 project_id=self.project_id,
@@ -322,14 +324,13 @@ def _run_views(rows) -> list[AgentRunRead]:
 def agent_routes(engine, db_session, user, access, providers) -> APIRouter:
     router = APIRouter(tags=["agents"])
 
-    def waiting_run(db, project_id: str, thread_id: str):
+    def confirmation_run(db, project_id: str, thread_id: str):
         return db.execute(
             select(t.agent_runs)
             .where(
                 t.agent_runs.c.project_id == project_id,
                 t.agent_runs.c.thread_id == thread_id,
                 t.agent_runs.c.agent_name == graph.HUMAN_CONFIRMATION_AGENT,
-                t.agent_runs.c.status == "waiting_confirmation",
             )
             .order_by(t.agent_runs.c.step_index.desc())
             .limit(1)
@@ -359,9 +360,11 @@ def agent_routes(engine, db_session, user, access, providers) -> APIRouter:
                        uid=Depends(user), db=Depends(db_session)):
         project = access(db, project_id, uid, write=True)
         pid = str(project_id)
-        waiting = waiting_run(db, pid, thread_id)
+        waiting = confirmation_run(db, pid, thread_id)
         if not waiting:
-            raise RuleError("NOT_FOUND", "待确认的 Agent 工作流不存在或已处理")
+            raise RuleError("NOT_FOUND", "待确认的 Agent 工作流不存在")
+        if waiting["status"] != "waiting_confirmation":
+            raise RuleError("VERSION_CONFLICT", "此 Agent 工作流已处理")
         snapshot = dict((waiting["payload_json"] or {}).get("snapshot") or {})
         if not snapshot:
             raise RuleError("NOT_FOUND", "待确认工作流缺少状态快照")
@@ -369,32 +372,25 @@ def agent_routes(engine, db_session, user, access, providers) -> APIRouter:
         backend = DirectorSession(db, project, thread_id, providers)
         waiting_step = int(waiting["step_index"])
 
-        if body.action == "abort":
-            db.execute(
-                update(t.agent_runs)
-                .where(t.agent_runs.c.id == waiting["id"])
-                .values(
-                    status="aborted",
-                    decision_summary=(
-                        f"{waiting['decision_summary']}｜用户中止：{note or '未填写原因'}"
-                    )[:4000],
-                )
-            )
+        aborted = body.action == "abort"
+        decision = (
+            f"用户中止：{note or '未填写原因'}" if aborted
+            else f"用户确认继续：{note or '继续自动跳过缺失节点'}"
+        )
+        run = t.agent_runs.c
+        claimed = db.execute(
+            update(t.agent_runs)
+            .where(run.id == waiting["id"], run.status == "waiting_confirmation")
+            .values(status="aborted" if aborted else "completed",
+                    decision_summary=f"{waiting['decision_summary']}｜{decision}"[:4000])
+        )
+        if claimed.rowcount != 1:
+            raise RuleError("VERSION_CONFLICT", "此 Agent 工作流已处理")
+        if aborted:
             result = graph.abort_director_workflow(
                 backend, snapshot, note=note, step_index=waiting_step + 1
             )
         else:
-            db.execute(
-                update(t.agent_runs)
-                .where(t.agent_runs.c.id == waiting["id"])
-                .values(
-                    status="completed",
-                    decision_summary=(
-                        f"{waiting['decision_summary']}｜用户确认继续："
-                        f"{note or '继续自动跳过缺失节点'}"
-                    )[:4000],
-                )
-            )
             snapshot["step_index"] = waiting_step + 1
             result = graph.resume_director_workflow(backend, snapshot, note=note)
         return _workflow_response(result)

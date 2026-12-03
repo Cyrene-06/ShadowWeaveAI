@@ -1,5 +1,6 @@
 **
 !pyproject.toml
+!requirements.lock.txt
 !alembic.ini
 !packages/
 !packages/**

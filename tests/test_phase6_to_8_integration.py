@@ -245,7 +245,8 @@ def test_agent_workflow_pauses_resumes_and_aborts(api):
                        json={"action": "abort"}).json()["status"] == "aborted"
     duplicate = client.post(f"/api/v1/projects/{pid}/agents/{thread}/confirm", headers=headers,
                             json={"action": "continue"})
-    assert duplicate.status_code == 404
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "VERSION_CONFLICT"
 
     # A second run pauses again, and ``continue`` resumes from the editor node.
     paused_again = agent_run(client, headers, pid)

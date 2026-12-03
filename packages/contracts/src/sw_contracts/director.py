@@ -110,9 +110,9 @@ class EDLDocument(Contract):
     resolution: str = Field(default="1280x720", pattern=r"^\d{2,5}x\d{2,5}$")
     fps: int = Field(default=30, ge=1, le=120)
     total_duration_sec: float = Field(gt=0)
-    video_tracks: list[VideoTrackItem] = Field(min_length=1)
-    subtitle_tracks: list[SubtitleTrackItem] = Field(default_factory=list)
-    audio_tracks: list[AudioTrackItem] = Field(default_factory=list)
+    video_tracks: list[VideoTrackItem] = Field(min_length=1, max_length=200)
+    subtitle_tracks: list[SubtitleTrackItem] = Field(default_factory=list, max_length=500)
+    audio_tracks: list[AudioTrackItem] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
     def ordered_timeline(self):

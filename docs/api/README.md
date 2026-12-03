@@ -46,13 +46,21 @@
 | `POST /api/v1/projects/{p}/search` | `{"query":"...","target":"all|segments|events","top_k":10}`；返回片段与事件命中，含原始余弦 `similarity_score` 与融合 `fusion_score`。 |
 | `POST /api/v1/projects/{p}/shooting-checklist` | `{"user_intent":"...","item_count":6}`；5~8 条清单，覆盖开场/发展/转折/高潮/收尾，`task_id` 唯一。 |
 | `POST /api/v1/projects/{p}/shooting/analyze-frame` | `frame_base64`（可带 `data:` 前缀）；返回 `fast_track`（曝光、逆光、清晰度、抖动、三分法、耗时）与可选 `semantic_advice`。 |
-| `WS /ws/projects/{p}/shooting?token=...` | 先 `ready`；每帧先回 `fast_track`，语义建议作为独立 `semantic_advice` 晚到；同项目 4 秒一次且禁止并发重入；鉴权失败以 4401/4404 关闭。 |
+| `POST /api/v1/projects/{p}/shooting/ws-token` | 使用 Bearer 访问令牌和项目读权限换取 `{token, expires_in}`，令牌仅供该项目的拍摄 WS 使用，有效期 300 秒。 |
+| `WS /ws/projects/{p}/shooting` | 先 `ready`；每帧先回 `fast_track`，语义建议作为独立 `semantic_advice` 晚到；同项目 4 秒一次且禁止并发重入；鉴权失败以 4401/4404 关闭。 |
 | `POST /api/v1/projects/{p}/intent` | `{"prompt_text":"...","target_duration_sec":180}`；返回解析后的 `CreativeIntent` 与递增 `revision`。 |
 | `POST /api/v1/projects/{p}/storyboard/generate` | `{"coverage_threshold":0.6,"prompt_override":null}`；生成 4~6 节点图、覆盖自评与补拍任务，`version` 递增。 |
 | `GET /api/v1/projects/{p}/storyboard` | 最新故事板、节点、边、覆盖报告与该版本的补拍任务。 |
 | `GET /api/v1/projects/{p}/reshoot-tasks` | 项目内全部补拍任务，按优先级与创建时间排序。 |
 | `PATCH /api/v1/reshoot-tasks/{id}` | `{"status":"pending|completed|skipped"}`；人工决定不会被重新生成覆盖。 |
-| `POST /api/v1/reshoot-tasks/{id}/fulfill` | `{"new_asset_id":"..."}`；素材必须属于本项目且已有发布分段；覆盖率必须真的提升，否则 422 且不产生新版本。成功后返回前后覆盖率、已完成任务与新故事板。 |
+| `POST /api/v1/reshoot-tasks/{id}/fulfill` | `{"new_asset_id":"..."}`；素材必须属于本项目且已有发布分段；素材必须匹配目标节点且该节点达到覆盖阈值，否则返回 422。成功后返回前后覆盖率、已完成任务与新故事板。 |
 
-已知边界：语义相似度目前由词表哈希向量计算（`MOCK_AI` 离线、可复现），换成真实 embedding 服务需重新标定覆盖阈值；`semantic_advice` 的云端调用尚未接入重试与配额；补拍完成只校验覆盖率，不校验新素材的拍摄时间或真实性，仍需业务侧确认。
+已知边界：语义相似度目前由词表哈希向量计算（`MOCK_AI` 离线、可复现），换成真实 embedding 服务需重新标定覆盖阈值；`semantic_advice` 的云端调用尚未接入重试与配额；补拍素材的拍摄时间和真实性仍需业务侧确认。
 
+## 前端交接
+
+- Android 原生 WS 握手发送 `Authorization: Bearer <access_token>`。浏览器先带 Bearer 调用 `POST /api/v1/projects/{id}/shooting/ws-token`，再连接 `wss://<域名>/ws/projects/{id}/shooting?token=<ws_token>`。查询参数拒绝 REST access JWT。处理每帧前会复核令牌有效期和项目读权限，失效时以 `4401` 关闭。
+- 界面读取 `GET /api/v1/health` 的 `replay_enabled`。仅在值为 `true` 时显示 Phase 1 固定样例入口。
+- Vue 公网部署将同源 `/api` 代理至后端，Cookie 刷新所需的 `WEB_ORIGINS` 显式列出前端 Origin（例如 `https://web.example.com`）。通配符 `*` 会禁用带凭证的 CORS。
+- Docker 和 CI 安装相同的 `requirements.lock.txt`，Docker 随后使用 `--no-deps` 安装本项目。
+- EDL 渲染默认同步执行。同版本已有同步渲染时返回 `409 VERSION_CONFLICT`。`sync=false` 保留 `200` 和 `method="deferred"`，响应会提示未创建后台任务。

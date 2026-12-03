@@ -20,6 +20,7 @@ from uuid import UUID, uuid4
 import jwt
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
+from pydantic import ValidationError
 from sqlalchemy import func, insert, select, update
 
 from sw_ai import bgm_library
@@ -27,6 +28,7 @@ from sw_ai import edl_engine
 from sw_ai.events import quality_from_signals
 from sw_ai.renderer import RenderOutcome, TTSProvider, render_edl
 from sw_contracts.director import (
+    EDLDiffResponse,
     EDLDocument,
     EDLManualUpdateRequest,
     EDLNaturalLanguageEditRequest,
@@ -42,6 +44,7 @@ from sw_contracts.validation import RuleError
 from sw_worker.media_jobs import object_path
 
 from . import db as t
+from .auth import ScopedTokenResponse
 from .bgm import library_rows, seed_library
 
 #: Sub-directory of the artifact root that receives rendered MP4 files.
@@ -100,7 +103,7 @@ def project_segments(db, project_id: str) -> dict[str, dict]:
     return result
 
 
-def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
+def edl_routes(engine, db_session, user, authenticate, access, providers, artifact_dir: Path,
                tts: TTSProvider, *, jwt_secret: str) -> APIRouter:
     router = APIRouter(tags=["edl"])
     root = Path(artifact_dir)
@@ -149,7 +152,10 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
         ) + 1
 
     def document(row) -> EDLDocument:
-        return EDLDocument.model_validate(row["edl_json"] or {})
+        try:
+            return EDLDocument.model_validate(row["edl_json"] or {})
+        except ValidationError as exc:
+            raise RuleError("INVALID_ARGUMENT", "Saved EDL does not match the contract") from exc
 
     def summary(row) -> EDLVersionSummary:
         payload = dict(row["edl_json"] or {})
@@ -183,14 +189,34 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
         )
 
     def validate(db, project_id: str, edl: EDLDocument) -> EDLDocument:
-        seed_library(db)
-        bgm_ids = {
-            str(row[0])
-            for row in db.execute(select(t.bgm_tracks.c.id)).all()
+        segments, assets, objects = t.segments, t.assets, t.objects
+        rows = db.execute(
+            select(segments.c.id, segments.c.asset_id, segments.c.in_ms, segments.c.out_ms,
+                   objects.c.storage_key)
+            .select_from(
+                segments.join(assets, (assets.c.id == segments.c.asset_id)
+                              & (assets.c.project_id == segments.c.project_id))
+                .join(objects, (objects.c.id == assets.c.original_object_id)
+                      & (objects.c.project_id == assets.c.project_id))
+            )
+            .where(segments.c.project_id == project_id,
+                   segments.c.id.in_({clip.segment_id for clip in edl.video_tracks}))
+        ).mappings()
+        source_rows = {
+            row["id"]: {
+                "asset_id": row["asset_id"],
+                "asset_key": row["storage_key"],
+                "start_sec": row["in_ms"] / 1000,
+                "end_sec": row["out_ms"] / 1000,
+            }
+            for row in rows
         }
-        return edl_engine.validate_edl(
-            edl, segments=project_segments(db, project_id), bgm_ids=bgm_ids
-        )
+        bgm = t.bgm_tracks.c
+        bgm_ids = {audio.bgm_track_id for audio in edl.audio_tracks if audio.bgm_track_id}
+        bgm_keys = dict(db.execute(
+            select(bgm.id, bgm.storage_path).where(bgm.id.in_(bgm_ids))
+        ).all()) if bgm_ids else {}
+        return edl_engine.validate_edl(edl, segments=source_rows, bgm_keys=bgm_keys)
 
     def node_titles(db, project_id: str) -> dict[str, str]:
         row = db.execute(
@@ -209,7 +235,8 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
     def insert_version(db, project_id: str, *, version: int, parent: int | None, summary_text: str,
                        edl: EDLDocument, review: dict | None) -> str:
         version_id = str(uuid4())
-        db.execute(
+        t.insert_version(
+            db,
             insert(t.edl_versions).values(
                 id=version_id,
                 project_id=project_id,
@@ -247,7 +274,7 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
         return [summary(row) for row in rows]
 
     # Registered before ``/{version}`` so "diff" is never parsed as a version number.
-    @router.get("/api/v1/projects/{project_id}/edl/diff")
+    @router.get("/api/v1/projects/{project_id}/edl/diff", response_model=EDLDiffResponse)
     def diff_versions(project_id: UUID, v1: int = Query(ge=1), v2: int = Query(ge=1),
                       uid=Depends(user), db=Depends(db_session)):
         access(db, project_id, uid)
@@ -260,7 +287,8 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
         access(db, project_id, uid)
         return detail(load_version(db, str(project_id), version))
 
-    @router.post("/api/v1/projects/{project_id}/edl/{version}/video-token")
+    @router.post("/api/v1/projects/{project_id}/edl/{version}/video-token",
+                 response_model=ScopedTokenResponse)
     def issue_video_token(project_id: UUID, version: int, uid=Depends(user), db=Depends(db_session)):
         """Issue a short-lived JWT for native browser video elements."""
         rendered_video(db, project_id, version, uid)
@@ -283,6 +311,7 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
     @router.get(
         "/api/v1/projects/{project_id}/edl/{version}/video",
         response_class=FileResponse,
+        openapi_extra={"security": [{"BearerAuth": []}, {}]},
         responses={
             200: {"content": MP4_CONTENT},
             206: {"description": "Partial Content", "content": MP4_CONTENT},
@@ -292,7 +321,7 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
                    token: str | None = None, db=Depends(db_session, scope="function")):
         """Stream the rendered MP4 with an access token or a scoped playback JWT."""
         if "authorization" in request.headers or token is None:
-            uid = user(request, db)
+            uid = authenticate(request, db)
         else:
             try:
                 claims = jwt.decode(
@@ -478,58 +507,57 @@ def edl_routes(engine, db_session, user, access, providers, artifact_dir: Path,
 
     # -------------------------------------------------------------------- render
     @router.post(
-        "/api/v1/projects/{project_id}/edl/{version}/render", response_model=EDLRenderResponse
+        "/api/v1/projects/{project_id}/edl/{version}/render",
+        response_model=EDLRenderResponse,
+        openapi_extra={"security": [{"BearerAuth": []}]},
     )
-    def render_version(project_id: UUID, version: int, body: EDLRenderRequest | None = None,
-                       uid=Depends(user), db=Depends(db_session)):
-        access(db, project_id, uid, write=True)
+    def render_version(project_id: UUID, version: int, request: Request,
+                       body: EDLRenderRequest | None = None):
         pid = str(project_id)
-        row = load_version(db, pid, version)
-        edl = validate(db, pid, document(row))
-        if not (body or EDLRenderRequest()).sync:
-            return EDLRenderResponse(
-                version=int(version), render_status=row["render_status"],
-                output_video_path=row["output_video_path"], method="deferred",
-                message="异步渲染未启用：请使用 sync=true 在本机渲染",
+        with t.session(engine) as db:
+            access(db, project_id, authenticate(request, db), write=True)
+            row = load_version(db, pid, version)
+            edl = validate(db, pid, document(row))
+            if not (body or EDLRenderRequest()).sync:
+                return EDLRenderResponse(
+                    version=version, render_status=row["render_status"],
+                    output_video_path=row["output_video_path"], method="deferred",
+                    message="未安排异步渲染，请使用 sync=true 渲染",
+                )
+            version_id = row["id"]
+            version_row = t.edl_versions.c
+            claimed = db.execute(
+                update(t.edl_versions)
+                .where(version_row.id == version_id, version_row.render_status != "rendering")
+                .values(render_status="rendering", output_video_path=None)
             )
+            if claimed.rowcount != 1:
+                raise RuleError("VERSION_CONFLICT", "此 EDL 版本正在渲染")
 
-        db.execute(
-            update(t.edl_versions)
-            .where(t.edl_versions.c.id == row["id"])
-            .values(render_status="rendering")
-        )
         folder = root / RENDER_SUBDIR / pid
-        folder.mkdir(parents=True, exist_ok=True)
-        output_path = folder / f"v{int(version)}_{uuid4().hex[:8]}.mp4"
+        output_path = folder / f"v{version}_{uuid4().hex[:8]}.mp4"
         workdir = folder / f"work-{uuid4().hex[:8]}"
+        relative = None
         try:
             outcome: RenderOutcome = render_edl(
                 edl, output_path=output_path, workdir=workdir,
                 resolve=resolver(), tts=tts,
             )
-        except RuleError:
-            # Commit the failure before re-raising: the exception would otherwise roll
-            # the status back to ``pending`` and hide a real operational problem.
-            db.execute(
-                update(t.edl_versions)
-                .where(t.edl_versions.c.id == row["id"])
-                .values(render_status="failed")
-            )
-            db.commit()
-            raise
+            relative = (Path(RENDER_SUBDIR) / pid / output_path.name).as_posix()
         finally:
+            with t.session(engine) as db:
+                db.execute(
+                    update(t.edl_versions)
+                    .where(t.edl_versions.c.id == version_id)
+                    .values(render_status="completed" if relative else "failed",
+                            output_video_path=relative)
+                )
             _cleanup(workdir)
 
-        relative = Path(RENDER_SUBDIR) / pid / output_path.name
-        db.execute(
-            update(t.edl_versions)
-            .where(t.edl_versions.c.id == row["id"])
-            .values(render_status="completed", output_video_path=relative.as_posix())
-        )
         return EDLRenderResponse(
             version=int(version),
             render_status="completed",
-            output_video_path=relative.as_posix(),
+            output_video_path=relative,
             duration_sec=outcome.elapsed_sec,
             method=outcome.method,
             srt_generated=bool(outcome.srt_content),

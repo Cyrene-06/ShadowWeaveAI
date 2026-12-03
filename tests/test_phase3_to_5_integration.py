@@ -350,7 +350,7 @@ def test_cors_preflight_allows_patch_and_delete(api):
 
 def test_websocket_fast_track_is_not_blocked_by_slow_vlm(api):
     client, app = api
-    body, headers = register(client)
+    _, headers = register(client)
     created = project(client, headers)
     pid = created["id"]
     samples = frames()
@@ -373,10 +373,9 @@ def test_websocket_fast_track_is_not_blocked_by_slow_vlm(api):
     app.state.providers.vlm = slow
     advisor = app.state.shooting_advisor
     advisor.reset(pid)
-    token = body["access_token"]
     frame = b64(samples["thirds"])
 
-    with client.websocket_connect(f"/ws/projects/{pid}/shooting?token={token}") as socket:
+    with client.websocket_connect(f"/ws/projects/{pid}/shooting", headers=headers) as socket:
         ready = socket.receive_json()
         assert ready["type"] == "ready" and ready["project_id"] == pid
         assert ready["throttle_seconds"] >= 4.0

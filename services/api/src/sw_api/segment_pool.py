@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import insert, select, update
+from sqlalchemy.exc import IntegrityError
 
 from sw_ai import events as event_ai
 
@@ -94,13 +95,20 @@ def store_enrichments(db, project_id: str, records, result: event_ai.EnrichmentR
             "source_hash": record.source_hash,
             "updated_at": t.now(),
         }
-        changed = db.execute(
+        refresh = (
             update(t.segment_embeddings)
-            .where(t.segment_embeddings.c.segment_id == record.segment_id)
+            .where(t.segment_embeddings.c.segment_id == record.segment_id,
+                   t.segment_embeddings.c.project_id == project_id)
             .values(**values)
-        ).rowcount
-        if not changed:
-            db.execute(insert(t.segment_embeddings).values(segment_id=record.segment_id, **values))
+        )
+        if db.execute(refresh).rowcount:
+            continue
+        try:
+            with db.begin_nested():
+                db.execute(insert(t.segment_embeddings).values(segment_id=record.segment_id, **values))
+        except IntegrityError:
+            if not db.execute(refresh).rowcount:
+                raise
 
 
 def enriched_records(db, project_id: str, providers, *, force: bool = False,

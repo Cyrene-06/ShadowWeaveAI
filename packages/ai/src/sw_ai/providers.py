@@ -27,6 +27,8 @@ import unicodedata
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -43,6 +45,16 @@ DEFAULT_COST_TABLE: dict[str, dict[str, float]] = {
 }
 
 MAX_RECORDS = 2000
+_usage_project: ContextVar[str | None] = ContextVar("usage_project", default=None)
+
+
+@contextmanager
+def project_usage(project_id: str | None):
+    token = _usage_project.set(project_id)
+    try:
+        yield
+    finally:
+        _usage_project.reset(token)
 
 
 class ProviderError(RuntimeError):
@@ -81,6 +93,7 @@ class UsageRecord:
     estimated_cost_cny: float = 0.0
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     metadata: dict[str, Any] = field(default_factory=dict)
+    project_id: str | None = None
 
     @property
     def total_tokens(self) -> int:
@@ -121,7 +134,7 @@ class CostMeter:
 
     def record(self, *, provider: str, model: str, operation: str, input_tokens: int = 0,
                output_tokens: int = 0, latency_ms: float = 0.0,
-               metadata: Mapping[str, Any] | None = None) -> UsageRecord:
+               metadata: Mapping[str, Any] | None = None, project_id: str | None = None) -> UsageRecord:
         item = UsageRecord(
             provider=str(provider or "unknown"),
             model=str(model or "unknown"),
@@ -133,6 +146,7 @@ class CostMeter:
                 operation, input_tokens=input_tokens, output_tokens=output_tokens
             ),
             metadata=dict(metadata or {}),
+            project_id=str(project_id) if project_id is not None else _usage_project.get(),
         )
         with self._lock:
             self._records.append(item)
@@ -156,11 +170,13 @@ class CostMeter:
     def snapshot(self) -> list[dict[str, Any]]:
         return [item.to_dict() for item in self.records]
 
-    def summary(self) -> dict[str, Any]:
+    def summary(self, *, project_id: str | None = None) -> dict[str, Any]:
         buckets: dict[str, dict[str, float]] = defaultdict(
             lambda: {"calls": 0, "tokens": 0, "cost_cny": 0.0, "latency_ms": 0.0}
         )
         records = self.records
+        if project_id is not None:
+            records = tuple(item for item in records if item.project_id == str(project_id))
         for item in records:
             for key in (f"provider:{item.provider}", f"operation:{item.operation}"):
                 bucket = buckets[key]
@@ -184,6 +200,7 @@ class CostMeter:
             "calls": len(records),
             "total_tokens": sum(item.total_tokens for item in records),
             "total_cost_cny": _round(sum(item.estimated_cost_cny for item in records)),
+            "latency_ms": _round(sum(item.latency_ms for item in records), 2),
             "by_provider": groups["provider"],
             "by_operation": groups["operation"],
         }

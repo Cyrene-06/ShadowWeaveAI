@@ -208,8 +208,8 @@ def metrics_routes(engine, db_session, user, access, providers) -> APIRouter:
             ),
         )
 
-    def cost_summary() -> dict[str, Any]:
-        raw = providers.cost_meter.summary()
+    def cost_summary(*, project_id: str) -> dict[str, Any]:
+        raw = providers.cost_meter.summary(project_id=project_id)
         return {
             "total_calls": int(raw.get("calls", 0)),
             "total_tokens": int(raw.get("total_tokens", 0)),
@@ -245,7 +245,7 @@ def metrics_routes(engine, db_session, user, access, providers) -> APIRouter:
             render_counts=render_counts,
             review_scores=review_scores(edl),
             asset_stats=asset_stats(db, pid),
-            cost_summary=cost_summary(),
+            cost_summary=cost_summary(project_id=pid),
             latest_storyboard_version=(int(storyboard["version"]) if storyboard else None),
             latest_edl_version=(int(edl["version"]) if edl else None),
             generated_at=datetime.now(timezone.utc),

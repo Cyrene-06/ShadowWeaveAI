@@ -306,6 +306,22 @@ def resolve_ffmpeg(binary: str | None = None) -> str | None:
         return None
 
 
+def _has_audio_stream(path: Path, ffmpeg_bin: str) -> bool:
+    probe = shutil.which("ffprobe")
+    if probe:
+        cmd = [probe, "-v", "error", "-select_streams", "a:0", "-show_entries",
+               "stream=index", "-of", "csv=p=0", str(path)]
+    else:
+        # The bundled FFmpeg can check the stream map even without ffprobe on PATH.
+        cmd = [ffmpeg_bin, "-v", "error", "-nostdin", "-i", str(path),
+               "-map", "0:a:0", "-t", "0", "-f", "null", "-"]
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0 and (not probe or bool(result.stdout.strip()))
+
+
 def _escape_filter_path(path: str | Path) -> str:
     return str(Path(path)).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
 
@@ -333,6 +349,24 @@ def _sorted_audio(tracks: Sequence[AudioTrackItem], track_type: str) -> list[Aud
     )
 
 
+def _ambient_inputs(
+    tracks: Sequence[AudioTrackItem], clips: Sequence[tuple[VideoTrackItem, Path]],
+) -> list[tuple[AudioTrackItem, int]]:
+    by_node = {clip.narrative_node_id: index for index, (clip, _path) in enumerate(clips)}
+    by_key = {
+        (clip.narrative_node_id, clip.asset_key): index for index, (clip, _path) in enumerate(clips)
+    }
+    inputs = []
+    for audio in _sorted_audio(tracks, "ambient"):
+        if audio.audio_key is None:
+            index = by_node.get(audio.narrative_node_id)
+        else:
+            index = by_key.get((audio.narrative_node_id, audio.audio_key))
+        if index is not None:
+            inputs.append((audio, index))
+    return inputs
+
+
 def build_ffmpeg_command(
     edl: EDLDocument,
     clips: Sequence[tuple[VideoTrackItem, Path]],
@@ -343,6 +377,7 @@ def build_ffmpeg_command(
     *,
     ffmpeg_bin: str = "ffmpeg",
     font_path: Path | None = None,
+    ambient_paths: set[Path] | None = None,
 ) -> list[str]:
     """Deterministically build the FFmpeg argument list (no filesystem access)."""
     if not clips:
@@ -402,10 +437,8 @@ def build_ffmpeg_command(
         video_label = "vsub"
 
     audio_labels: list[str] = []
-    clip_input_by_node = {clip.narrative_node_id: index for index, (clip, _p) in enumerate(clips)}
-    for position, audio in enumerate(_sorted_audio(edl.audio_tracks, "ambient")):
-        index = clip_input_by_node.get(str(audio.narrative_node_id)) if audio.narrative_node_id else None
-        if index is None:
+    for position, (audio, index) in enumerate(_ambient_inputs(edl.audio_tracks, clips)):
+        if ambient_paths is not None and clips[index][1] not in ambient_paths:
             continue
         clip = clips[index][0]
         duration = max(0.1, float(audio.end_sec - audio.start_sec))
@@ -543,9 +576,11 @@ def render_edl(
     binary = resolve_ffmpeg(ffmpeg_bin)
     if binary:
         try:
+            paths = {clips[index][1] for _, index in _ambient_inputs(edl.audio_tracks, clips)}
+            ambient_paths = {path for path in paths if _has_audio_stream(path, binary)}
             command = build_ffmpeg_command(
                 edl, clips, bgm, voiceovers, srt_path, output_path,
-                ffmpeg_bin=binary, font_path=font_path,
+                ffmpeg_bin=binary, font_path=font_path, ambient_paths=ambient_paths,
             )
             completed = subprocess.run(command, capture_output=True, timeout=900, check=False)
             if completed.returncode == 0 and _valid_video(output_path):

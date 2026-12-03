@@ -16,10 +16,12 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
-from types import SimpleNamespace
+import json
+from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+import jwt
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
@@ -28,7 +30,7 @@ from sqlalchemy import case, delete, func, insert, select, update
 from sw_ai import events as event_ai
 from sw_ai import narrative as narrative_ai
 from sw_ai import shooting as shooting_ai
-from sw_ai.providers import ProviderError
+from sw_ai.providers import ProviderError, project_usage
 from sw_contracts import digest
 from sw_contracts.creative import (
     CreativeIntent,
@@ -56,6 +58,7 @@ from sw_contracts.validation import RuleError
 
 from . import db as t
 from . import segment_pool
+from .auth import ScopedTokenResponse, access_identity, decode_token
 
 #: Upper bound on segments read per request; a 50-clip project stays well below it.
 MAX_SEGMENTS = segment_pool.MAX_SEGMENTS
@@ -63,11 +66,17 @@ MAX_SEGMENTS = segment_pool.MAX_SEGMENTS
 #: WebSocket close codes (4000-4999 is the application range).
 WS_UNAUTHENTICATED = 4401
 WS_NOT_FOUND = 4404
+WS_TOKEN_AUDIENCE = "shooting_ws"
+WS_TOKEN_TTL = 300
 
 
 def _decode_frame_base64(value: str) -> bytes:
     """Accept both bare base64 and a ``data:image/jpeg;base64,`` prefix."""
-    raw = value.split(",", 1)[1] if value.startswith("data:") else value
+    raw = value
+    if value.startswith("data:"):
+        prefix, separator, raw = value.partition(",")
+        if not separator or not prefix.endswith(";base64"):
+            raise RuleError("INVALID_ARGUMENT", "frame_base64 has an invalid data URL prefix")
     try:
         data = base64.b64decode(raw, validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -77,7 +86,7 @@ def _decode_frame_base64(value: str) -> bytes:
     return data
 
 
-def creative_routes(engine, db_session, user, authenticate, access, providers, advisor) -> APIRouter:
+def creative_routes(engine, db_session, user, access, providers, advisor, *, jwt_secret: str) -> APIRouter:
     router = APIRouter(tags=["creative"])
 
     # ------------------------------------------------------------------ helpers
@@ -186,7 +195,8 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
             db.execute(select(func.max(c.version)).where(c.project_id == project_id)).scalar() or 0
         ) + 1
         storyboard_id = str(uuid4())
-        db.execute(
+        t.insert_version(
+            db,
             insert(t.storyboards).values(
                 id=storyboard_id,
                 project_id=project_id,
@@ -280,7 +290,8 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
             db.execute(select(func.max(c.revision)).where(c.project_id == project_id)).scalar() or 0
         ) + 1
         intent_id = str(uuid4())
-        db.execute(
+        t.insert_version(
+            db,
             insert(t.project_intents).values(
                 id=intent_id, project_id=project_id, revision=revision, prompt_text=prompt_text,
                 intent=parsed.intent.model_dump(mode="json"), provider=parsed.provider,
@@ -420,19 +431,50 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
                 advisor.end_semantic(pid)
         return analysis
 
+    @router.post("/api/v1/projects/{project_id}/shooting/ws-token", response_model=ScopedTokenResponse)
+    def issue_ws_token(project_id: UUID, uid=Depends(user), db=Depends(db_session)):
+        access(db, project_id, uid)
+        current = t.now()
+        token = jwt.encode(
+            {"sub": uid, "aud": WS_TOKEN_AUDIENCE, "iss": "shadowweave", "iat": current,
+             "exp": current + timedelta(seconds=WS_TOKEN_TTL), "project_id": str(project_id)},
+            jwt_secret, algorithm="HS256",
+        )
+        return ScopedTokenResponse(token=token, expires_in=WS_TOKEN_TTL)
+
+    def authorize_socket(websocket: WebSocket, project_id: UUID) -> None:
+        uid = None
+        if "authorization" in websocket.headers:
+            uid = access_identity(websocket.headers, jwt_secret)
+        query_tokens = websocket.query_params.getlist("token")
+        if query_tokens:
+            if len(query_tokens) != 1:
+                raise RuleError("UNAUTHENTICATED", "Only one shooting token is allowed")
+            scoped_uid, claims = decode_token(query_tokens[0], jwt_secret, audience=WS_TOKEN_AUDIENCE)
+            if claims.get("project_id") != str(project_id):
+                raise RuleError("NOT_FOUND", "Project not found")
+            if uid is not None and uid != scoped_uid:
+                raise RuleError("UNAUTHENTICATED", "The shooting credentials disagree")
+            uid = scoped_uid
+        if uid is None:
+            raise RuleError("UNAUTHENTICATED", "A valid shooting credential is required")
+        with t.session(engine) as db:
+            if not db.execute(select(t.users.c.id).where(t.users.c.id == uid)).first():
+                raise RuleError("UNAUTHENTICATED", "User does not exist")
+            access(db, project_id, uid)
+
     @router.websocket("/ws/projects/{project_id}/shooting")
     async def shooting_socket(websocket: WebSocket, project_id: UUID):
         request_id = str(uuid4())
-        with t.session(engine) as db:
-            try:
-                uid = socket_identity(websocket, db)
-                access(db, project_id, uid)
-            except RuleError as exc:
-                await websocket.close(
-                    code=WS_UNAUTHENTICATED if exc.code == "UNAUTHENTICATED" else WS_NOT_FOUND
-                )
-                return
+        try:
+            await run_in_threadpool(authorize_socket, websocket, project_id)
+        except RuleError as exc:
+            await websocket.close(
+                code=WS_UNAUTHENTICATED if exc.code == "UNAUTHENTICATED" else WS_NOT_FOUND
+            )
+            return
         await websocket.accept()
+        disconnected = False
         pid = str(project_id)
         await websocket.send_json({
             "type": "ready",
@@ -451,16 +493,19 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
                     active_task_title=body.active_task_title,
                     fast=fast.fast_track,
                 )
-                await websocket.send_json(shooting_ai.semantic_message(advice, pid))
+                if not disconnected:
+                    await websocket.send_json(shooting_ai.semantic_message(advice, pid))
             except (ProviderError, ValueError) as exc:
                 await safe_error("DEPENDENCY_UNAVAILABLE", f"Semantic advice failed: {exc}")
-            except RuntimeError:
+            except (RuntimeError, WebSocketDisconnect):
                 # The socket went away while the VLM was thinking; nothing to report.
                 pass
             finally:
                 advisor.end_semantic(pid)
 
         async def safe_error(code: str, message: str) -> None:
+            if disconnected:
+                return
             try:
                 await websocket.send_json({
                     "type": "error",
@@ -468,18 +513,31 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
                     "error": {"code": code, "message": message, "retryable": code == "DEPENDENCY_UNAVAILABLE",
                               "details": []},
                 })
-            except RuntimeError:
+            except (RuntimeError, WebSocketDisconnect):
                 pass
 
         background: set[asyncio.Task] = set()
         try:
             while True:
+                message = await websocket.receive()
+                if message["type"] == "websocket.disconnect":
+                    break
                 try:
-                    payload = await websocket.receive_json()
+                    await run_in_threadpool(authorize_socket, websocket, project_id)
+                except RuleError:
+                    disconnected = True
+                    await websocket.close(code=WS_UNAUTHENTICATED)
+                    break
+                try:
+                    payload = json.loads(message.get("text") or "")
                 except ValueError:
+                    payload = None
+                if not isinstance(payload, dict):
                     await safe_error("INVALID_ARGUMENT", "Frame message must be a JSON object")
                     continue
                 if str(payload.get("type") or "frame") in {"close", "bye", "end"}:
+                    disconnected = True
+                    await websocket.close()
                     break
                 try:
                     body = ShootingFrameRequest.model_validate(payload)
@@ -492,7 +550,7 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
                     continue
                 try:
                     analysis = await run_in_threadpool(
-                        advisor.analyze, pid, frame,
+                        advisor.analyze, pid, frame, session_id=request_id,
                         active_task_title=body.active_task_title, client_ts_ms=body.client_ts_ms,
                     )
                 except ValueError as exc:
@@ -507,19 +565,9 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
         except WebSocketDisconnect:
             pass
         finally:
-            for task in list(background):
-                task.cancel()
-            advisor.reset(pid)
-
-    def socket_identity(websocket: WebSocket, db):
-        """Authenticate a WebSocket using ``?token=`` or a Bearer header."""
-        token = websocket.query_params.get("token") or ""
-        if not token:
-            header = websocket.headers.get("authorization", "")
-            token = header[7:] if header.startswith("Bearer ") else ""
-        if not token:
-            raise RuleError("UNAUTHENTICATED", "A valid access token is required")
-        return authenticate(SimpleNamespace(headers={"Authorization": f"Bearer {token}"}), db)
+            disconnected = True
+            advisor.clear_session(pid, request_id)
+            # In-flight VLM work owns its project throttle until the provider returns.
 
     # ------------------------------------------------------------------ Phase 5
     @router.post("/api/v1/projects/{project_id}/intent", response_model=IntentParseResult)
@@ -596,8 +644,9 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
         row = get_task(db, task_id)
         pid = str(row["project_id"])
         access(db, pid, uid, write=True)
-        if row["status"] != "pending":
-            raise RuleError("VERSION_CONFLICT", "Only a pending reshoot task can be fulfilled")
+        open_statuses = ("pending", "in_progress")
+        if row["status"] not in open_statuses:
+            raise RuleError("VERSION_CONFLICT", "The reshoot task has already been resolved")
         asset_id = str(body.new_asset_id)
         asset = db.execute(
             select(t.assets.c.id).where(t.assets.c.project_id == pid, t.assets.c.id == asset_id)
@@ -615,14 +664,15 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
                     t.project_intents.c.id == storyboard["intent_id"],
                 )
             ).mappings().first()
-        records, _ = enriched_records(db, pid)
-        draft = narrative_ai.refresh_storyboard(
-            NarrativeGraph.model_validate(storyboard["narrative_graph"]),
-            records,
-            embedding=providers.embedding,
-            threshold=float(storyboard["coverage_threshold"]),
-            intent=CreativeIntent.model_validate(intent_row["intent"]) if intent_row else None,
-        )
+        with project_usage(pid):
+            records, _ = enriched_records(db, pid)
+            draft = narrative_ai.refresh_storyboard(
+                NarrativeGraph.model_validate(storyboard["narrative_graph"]),
+                records,
+                embedding=providers.embedding,
+                threshold=float(storyboard["coverage_threshold"]),
+                intent=CreativeIntent.model_validate(intent_row["intent"]) if intent_row else None,
+            )
         node = next((item for item in draft.graph.nodes if item.node_id == row["node_id"]), None)
         if node is None:
             raise RuleError("INVALID_ARGUMENT", "The storyboard no longer contains this node")
@@ -631,6 +681,21 @@ def creative_routes(engine, db_session, user, authenticate, access, providers, a
                 "INVALID_ARGUMENT",
                 f"New footage still does not cover the {row['node_stage']} node: {node.missing_reason}",
             )
+        selected = {str(segment_id) for segment_id in node.matched_segment_ids}
+        if not any(record.asset_id == asset_id and record.segment_id in selected for record in records):
+            raise RuleError(
+                "INVALID_ARGUMENT",
+                f"The uploaded footage does not cover the {row['node_stage']} node",
+            )
+        task = t.reshoot_tasks.c
+        claimed = db.execute(
+            update(t.reshoot_tasks)
+            .where(task.id == str(task_id), task.status.in_(open_statuses),
+                   task.storyboard_id == row["storyboard_id"])
+            .values(status="completed")
+        )
+        if claimed.rowcount != 1:
+            raise RuleError("VERSION_CONFLICT", "The reshoot task changed during fulfillment")
         storyboard_id = save_storyboard(db, pid, storyboard["intent_id"], draft)
         reconcile_tasks(
             db, pid, storyboard_id, draft,

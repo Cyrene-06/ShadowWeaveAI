@@ -175,7 +175,7 @@ def main():
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != content:
                 mismatches.append(name)
-        else:
+        elif not path.exists() or path.read_text(encoding="utf-8") != content:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8", newline="\n")
     if mismatches:

@@ -8,12 +8,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml alembic.ini ./
+COPY pyproject.toml alembic.ini requirements.lock.txt ./
 COPY packages ./packages
 COPY services ./services
 COPY examples/phase-1 ./examples/phase-1
 
-RUN pip install --no-cache-dir -e . \
+RUN pip install --no-cache-dir -r requirements.lock.txt \
+    && pip install --no-cache-dir --no-deps -e . \
     && useradd --create-home --uid 10001 shadowweave \
     && install -d -o shadowweave -g shadowweave "$ARTIFACT_DIR"
 USER shadowweave

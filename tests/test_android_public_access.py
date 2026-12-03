@@ -52,6 +52,10 @@ def test_rendered_video_streaming_and_authentication(api):
     assert partial.headers["content-length"] == "16"
     assert partial.content == full.content[:16]
 
+    unsatisfiable = client.get(video, headers={**owner, "Range": f"bytes={len(full.content)}-"})
+    assert unsatisfiable.status_code == 416
+    assert unsatisfiable.headers["content-range"] == f"bytes */{len(full.content)}"
+
     missing = client.get(video, headers=outsider)
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "NOT_FOUND"
@@ -115,7 +119,8 @@ def test_public_deployment_assets_and_flutter_api_surface():
     docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert docker.startswith("FROM python:3.12-slim")
     assert "ffmpeg fonts-noto-cjk" in docker
-    assert "pip install --no-cache-dir -e ." in docker
+    assert "pip install --no-cache-dir -r requirements.lock.txt" in docker
+    assert "pip install --no-cache-dir --no-deps -e ." in docker
     assert docker.index("alembic upgrade head") < docker.index("uvicorn sw_api.app:app")
     assert "--port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'" in docker
     assert not re.search(r"torch|librosa|media-asr", docker, re.IGNORECASE)

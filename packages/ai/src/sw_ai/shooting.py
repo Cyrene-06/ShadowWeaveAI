@@ -256,7 +256,7 @@ class ShootingAdvisor:
         self._vlm_getter = vlm_getter
         self.throttle_seconds = float(throttle_seconds)
         self._lock = threading.Lock()
-        self._previous: dict[str, np.ndarray] = {}
+        self._previous: dict[tuple[str, str | None], np.ndarray] = {}
         self._last_started: dict[str, float] = {}
         self._inflight: set[str] = set()
         self.semantic_started = 0
@@ -265,9 +265,9 @@ class ShootingAdvisor:
 
     # ------------------------------------------------------------------ fast track
     def analyze(self, project_id: str | UUID, frame: bytes, *, active_task_title: str | None = None,
-                client_ts_ms: int | None = None) -> ShootingFrameAnalysis:
+                client_ts_ms: int | None = None, session_id: str | None = None) -> ShootingFrameAnalysis:
         """Fast track only: never blocks on the VLM and never touches the network."""
-        key = str(project_id)
+        key = (str(project_id), session_id)
         with self._lock:
             previous = self._previous.get(key)
         fast, gray = analyze_frame_bytes(frame, previous)
@@ -357,6 +357,10 @@ class ShootingAdvisor:
             latency_ms=self.last_vlm_latency_ms,
         )
 
+    def clear_session(self, project_id: str | UUID, session_id: str) -> None:
+        with self._lock:
+            self._previous.pop((str(project_id), session_id), None)
+
     def reset(self, project_id: str | UUID | None = None) -> None:
         """Drop per-project frame history (used between shooting sessions)."""
         with self._lock:
@@ -366,7 +370,8 @@ class ShootingAdvisor:
                 self._inflight.clear()
             else:
                 key = str(project_id)
-                self._previous.pop(key, None)
+                for session in [item for item in self._previous if item[0] == key]:
+                    self._previous.pop(session, None)
                 self._last_started.pop(key, None)
                 self._inflight.discard(key)
 

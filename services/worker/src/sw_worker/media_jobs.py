@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from sqlalchemy import and_, insert, or_, select, update
+from sqlalchemy.exc import OperationalError
 
 from sw_api import db as t
 from sw_contracts import digest
@@ -16,6 +17,7 @@ from sw_media import analysis as media
 
 LEASE_MS = 900_000
 MAX_ATTEMPTS = 2
+POLL_RETRY_MAX_SEC = 30
 
 
 def clock():
@@ -195,6 +197,24 @@ def process_one(engine, root, model=None, language="auto"):
     return True
 
 
+def run_forever(engine, root, model=None, language="auto", *, once=False):
+    retry_delay = 1
+    while True:
+        try:
+            worked = process_one(engine, root, model, language)
+        except OperationalError as exc:
+            logging.warning("Media queue database operation failed (%s), retrying in %ss",
+                            type(exc.orig).__name__, retry_delay)
+            time.sleep(retry_delay)
+            retry_delay = min(POLL_RETRY_MAX_SEC, retry_delay * 2)
+            continue
+        retry_delay = 1
+        if not worked:
+            if once:
+                return
+            time.sleep(1)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--once", action="store_true", help="Drain available work, then exit")
@@ -206,11 +226,7 @@ def main():
     model = os.environ.get("SW_MEDIA_ASR_MODEL")
     language = os.environ.get("SW_MEDIA_ASR_LANGUAGE", "auto")
     try:
-        while True:
-            if not process_one(engine, root, model, language):
-                if args.once:
-                    return
-                time.sleep(1)
+        run_forever(engine, root, model, language, once=args.once)
     except KeyboardInterrupt:
         return
     finally:

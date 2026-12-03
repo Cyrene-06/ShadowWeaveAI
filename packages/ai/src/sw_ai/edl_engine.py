@@ -411,21 +411,27 @@ def validate_edl(
     edl: EDLDocument,
     *,
     segments: Mapping[str, Mapping[str, Any]],
-    bgm_ids: set[str] | None = None,
+    bgm_keys: Mapping[str, str],
 ) -> EDLDocument:
-    """Strictly validate timeline, source ranges, references and subtitle windows.
+    """Validate the timeline and reconstruct file keys from project and library rows."""
+    width, height = parse_resolution(edl.resolution)
+    if width > 3840 or height > 2160:
+        raise RuleError("INVALID_ARGUMENT", "EDL 分辨率不能超过 3840x2160")
+    if not 0 < edl.total_duration_sec <= 1800:
+        raise RuleError("INVALID_ARGUMENT", "EDL 总时长必须大于 0 且不超过 1800 秒")
+    for tracks, limit, label in (
+        (edl.video_tracks, 200, "视频"), (edl.audio_tracks, 100, "音频"),
+        (edl.subtitle_tracks, 500, "字幕"),
+    ):
+        if len(tracks) > limit:
+            raise RuleError("INVALID_ARGUMENT", f"EDL {label}片段数不能超过 {limit}")
 
-    ``segments`` maps ``segment_id -> {"asset_id", "start_sec", "end_sec"}`` for the
-    segments that actually belong to the project, so a cross-project reference fails
-    here instead of at render time.
-    """
-    parse_resolution(edl.resolution)
-    if edl.total_duration_sec <= 0:
-        raise RuleError("INVALID_ARGUMENT", "EDL 总时长必须大于 0")
+    validated = edl.model_copy(deep=True)
+    asset_keys_by_node: dict[str, list[str]] = {}
 
     clip_ids: set[str] = set()
     previous_out = 0.0
-    for index, clip in enumerate(edl.video_tracks):
+    for index, clip in enumerate(validated.video_tracks):
         label = f"视频轨第 {index + 1} 段（节点 {clip.narrative_node_id}）"
         if clip.clip_id in clip_ids:
             raise RuleError("INVALID_ARGUMENT", f"{label} 的 clip_id 重复：{clip.clip_id}")
@@ -450,6 +456,11 @@ def validate_edl(
                 f"{label} 的 asset_id 与片段所属素材不一致："
                 f"{clip.asset_id} != {segment.get('asset_id')}",
             )
+        key = segment["asset_key"]
+        if clip.asset_key is not None and clip.asset_key != key:
+            raise RuleError("INVALID_ARGUMENT", f"{label} 的 asset_key 与项目素材不一致")
+        clip.asset_key = key
+        asset_keys_by_node.setdefault(clip.narrative_node_id, []).append(key)
         if clip.source_in + TIMELINE_EPS < float(segment.get("start_sec") or 0.0):
             raise RuleError(
                 "INVALID_ARGUMENT",
@@ -462,7 +473,7 @@ def validate_edl(
                 f"{segment.get('start_sec')}-{segment.get('end_sec')}",
             )
 
-    if abs(edl.total_duration_sec - previous_out) > DURATION_EPS:
+    if previous_out > 1800 or abs(edl.total_duration_sec - previous_out) > DURATION_EPS:
         raise RuleError(
             "INVALID_ARGUMENT",
             f"total_duration_sec={edl.total_duration_sec} 与视频轨末尾 {previous_out} 不一致",
@@ -486,7 +497,7 @@ def validate_edl(
                 f"{label} 结束时间 {subtitle.end_sec} 超出成片时长 {edl.total_duration_sec}",
             )
 
-    for index, audio in enumerate(edl.audio_tracks):
+    for index, audio in enumerate(validated.audio_tracks):
         label = f"音轨第 {index + 1} 条（{audio.track_type}）"
         if audio.end_sec > edl.total_duration_sec + 0.5:
             raise RuleError(
@@ -498,11 +509,25 @@ def validate_edl(
                 "INVALID_ARGUMENT",
                 f"{label} 绑定的叙事节点 {audio.narrative_node_id} 不存在于视频轨",
             )
-        if audio.bgm_track_id and bgm_ids is not None and audio.bgm_track_id not in bgm_ids:
-            raise RuleError(
-                "INVALID_ARGUMENT", f"{label} 引用了不存在的 BGM 曲目：{audio.bgm_track_id}"
-            )
-    return edl
+        if audio.track_type == "bgm" or audio.bgm_track_id is not None:
+            key = bgm_keys.get(audio.bgm_track_id or "")
+            if key is None:
+                raise RuleError("INVALID_ARGUMENT", f"{label} 必须引用有效的 BGM 曲目")
+            if audio.audio_key is not None and audio.audio_key != key:
+                raise RuleError("INVALID_ARGUMENT", f"{label} 的 audio_key 与 BGM 曲目不一致")
+            audio.audio_key = key
+            audio.track_type = "bgm"
+        elif audio.track_type == "ambient":
+            keys = asset_keys_by_node.get(audio.narrative_node_id or "", [])
+            if audio.audio_key is None:
+                audio.audio_key = keys[-1] if keys else None
+            else:
+                key = next((key for key in keys if key == audio.audio_key), None)
+                if key is None:
+                    raise RuleError("INVALID_ARGUMENT", f"{label} 的 audio_key 与项目素材不一致")
+                audio.audio_key = key
+
+    return validated
 
 
 # --------------------------------------------------------------- partial replan

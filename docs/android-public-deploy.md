@@ -6,7 +6,7 @@ API Base URL 使用 `https://<公网域名>/api/v1`。Swagger 使用 `https://<�
 
 1. 将含 `Dockerfile` 和 `render.yaml` 的分支推送到 GitHub。在 Render 控制台选择 **New → Blueprint**，连接仓库并选中该分支。
 2. 部署成功后从服务页复制 `https://<服务名>.onrender.com`，加 `/api/v1` 发给 Flutter 同事。Render 提供 HTTPS 和 WSS，蓝图启动时会运行数据库迁移和本地素材 Worker，并默认启用 Mock AI、关闭 Phase 1 固定样例回放。
-3. Flutter Android、Flutter Web 或其他 Bearer 客户端可沿用 `WEB_ORIGINS=*`。使用 Cookie 的 Web 客户端需把 `WEB_ORIGINS` 改为前端的完整 Origin，例如 `https://web.example.com`，多个地址以逗号分隔。Cookie 刷新还要求前端和 API 同站，例如 `web.example.com` 与 `api.example.com`。
+3. 仅使用 Bearer 的客户端可沿用 `WEB_ORIGINS=*`。Vue 公网部署通过前端同源的 `/api` 代理后端，并为 Cookie 刷新显式配置 `WEB_ORIGINS=https://web.example.com`。多个地址以逗号分隔，通配符 `*` 会禁用带凭证的 CORS。
 
 `onrender.com` 域名在服务保留期间固定。免费实例闲置 15 分钟会休眠，首次唤醒通常约 1 分钟。休眠、重启或重新部署会清空本地 SQLite、上传素材与渲染成片。请用短小的测试素材联调。需要保留数据时使用第 3 种方案或持久存储。 [Render 免费实例说明](https://render.com/docs/free) · [Render WebSocket 文档](https://render.com/docs/websocket)
 
@@ -68,8 +68,9 @@ flutter build apk --debug --dart-define=API_BASE_URL=https://api.example.com/api
 flutter build web --dart-define=API_BASE_URL=https://api.example.com/api/v1
 ```
 
-在真机上安装 `build/app/outputs/flutter-apk/app-debug.apk`。Flutter 调用方也可传入 `ShadowApi(catalog: catalog, baseUrl: ...)`，或在运行时设置 `api.baseUrl` 后重新登录。`shootingWebSocketUri(projectId)` 会从 HTTPS 地址生成 WSS 地址并附带登录令牌。公网预览关闭 Phase 1 回放，因此当前 Flutter 界面的 Phase 1 固定样例入口只在启用回放的开发环境中使用。Phase 3–8 通过新增的 `ShadowApi` 方法接入。
+在真机上安装 `build/app/outputs/flutter-apk/app-debug.apk`。Flutter 调用方也可传入 `ShadowApi(catalog: catalog, baseUrl: ...)`，或在运行时设置 `api.baseUrl` 后重新登录。前端读取 `GET /api/v1/health` 的 `replay_enabled`，仅在值为 `true` 时显示 Phase 1 回放入口。公网预览默认关闭回放。
 
+- Android 原生拍摄 WS 握手使用 `Authorization: Bearer <access_token>`。浏览器先带 Bearer 调用 `POST /api/v1/projects/{id}/shooting/ws-token`，再以 `?token=<ws_token>` 连接拍摄 WS。该令牌只对申请时的项目有效，300 秒过期。服务会拒绝 URL 查询参数中的 REST access JWT，前端接入时须更新仍把登录令牌放进 URL 的调用。
 - Android 播放器使用 `edlVideoUri(projectId, version)` 获取 `GET /api/v1/projects/{project_id}/edl/{version}/video`，并发送 `Authorization: Bearer <access_token>`。渲染完成后返回 `video/mp4`。发送 `Range: bytes=0-15` 可得到 `206 Partial Content`。
 - 浏览器 `<video>` 可直接用 `await api.edlVideoPlaybackUri(projectId, version)` 的返回值作为 `src`。其他 Web 客户端可带 Bearer 调用 `POST /api/v1/projects/{project_id}/edl/{version}/video-token`，将返回的 `token` 作为下载地址的查询参数。凭证仅能播放该项目的指定版本，15 分钟有效，过期后重新申请。成片仍在同一项目的访问控制下。
-- 公网套件使用轻量依赖。要测试素材入库，先用无音轨短片。带音轨素材的本地转写需要单独配置 ASR，步骤见 [素材 Worker 说明](../services/worker/README.md)。
+- Docker 与 CI 使用同一份 `requirements.lock.txt`。Docker 先安装锁定依赖，再以 `--no-deps` 安装本项目。公网套件使用轻量依赖。要测试素材入库，先用无音轨短片。带音轨素材的本地转写需要单独配置 ASR，步骤见 [素材 Worker 说明](../services/worker/README.md)。

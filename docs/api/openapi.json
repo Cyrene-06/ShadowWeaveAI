@@ -752,6 +752,142 @@
         "title": "CreativeIntent",
         "type": "object"
       },
+      "EDLAudioChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioTrackItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audio_id": {
+            "title": "Audio Id",
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioTrackItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_type": {
+            "enum": [
+              "added",
+              "modified",
+              "removed"
+            ],
+            "title": "Change Type",
+            "type": "string"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "narrative_node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrative Node Id"
+          },
+          "track_type": {
+            "enum": [
+              "bgm",
+              "voiceover",
+              "ambient"
+            ],
+            "title": "Track Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio_id",
+          "track_type",
+          "change_type"
+        ],
+        "title": "EDLAudioChange",
+        "type": "object"
+      },
+      "EDLDiffResponse": {
+        "additionalProperties": false,
+        "description": "Structured diff grouped by narrative node and by track.",
+        "properties": {
+          "audio_changes": {
+            "items": {
+              "$ref": "#/components/schemas/EDLAudioChange"
+            },
+            "title": "Audio Changes",
+            "type": "array"
+          },
+          "changed_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Node Ids",
+            "type": "array"
+          },
+          "duration_delta_sec": {
+            "title": "Duration Delta Sec",
+            "type": "number"
+          },
+          "subtitle_changes": {
+            "items": {
+              "$ref": "#/components/schemas/EDLSubtitleChange"
+            },
+            "title": "Subtitle Changes",
+            "type": "array"
+          },
+          "unchanged_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchanged Node Ids",
+            "type": "array"
+          },
+          "v1": {
+            "minimum": 1.0,
+            "title": "V1",
+            "type": "integer"
+          },
+          "v2": {
+            "minimum": 1.0,
+            "title": "V2",
+            "type": "integer"
+          },
+          "video_changes": {
+            "items": {
+              "$ref": "#/components/schemas/EDLVideoChange"
+            },
+            "title": "Video Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "v1",
+          "v2",
+          "unchanged_node_ids",
+          "changed_node_ids",
+          "duration_delta_sec"
+        ],
+        "title": "EDLDiffResponse",
+        "type": "object"
+      },
       "EDLDocument": {
         "additionalProperties": false,
         "description": "A complete edit decision list for one immutable version.",
@@ -760,6 +896,7 @@
             "items": {
               "$ref": "#/components/schemas/AudioTrackItem"
             },
+            "maxItems": 100,
             "title": "Audio Tracks",
             "type": "array"
           },
@@ -780,6 +917,7 @@
             "items": {
               "$ref": "#/components/schemas/SubtitleTrackItem"
             },
+            "maxItems": 500,
             "title": "Subtitle Tracks",
             "type": "array"
           },
@@ -792,6 +930,7 @@
             "items": {
               "$ref": "#/components/schemas/VideoTrackItem"
             },
+            "maxItems": 200,
             "minItems": 1,
             "title": "Video Tracks",
             "type": "array"
@@ -1034,6 +1173,62 @@
         "title": "EDLRollbackResponse",
         "type": "object"
       },
+      "EDLSubtitleChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubtitleTrackItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubtitleTrackItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_type": {
+            "enum": [
+              "added",
+              "modified",
+              "removed"
+            ],
+            "title": "Change Type",
+            "type": "string"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "narrative_node_id": {
+            "title": "Narrative Node Id",
+            "type": "string"
+          },
+          "subtitle_id": {
+            "title": "Subtitle Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "narrative_node_id",
+          "subtitle_id",
+          "change_type"
+        ],
+        "title": "EDLSubtitleChange",
+        "type": "object"
+      },
       "EDLVersionDetail": {
         "additionalProperties": false,
         "description": "One version plus the full EDL and the reviewer report.",
@@ -1260,6 +1455,57 @@
           "created_at"
         ],
         "title": "EDLVersionSummary",
+        "type": "object"
+      },
+      "EDLVideoChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoTrackItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoTrackItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_type": {
+            "enum": [
+              "added",
+              "modified",
+              "removed"
+            ],
+            "title": "Change Type",
+            "type": "string"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "narrative_node_id": {
+            "title": "Narrative Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "narrative_node_id",
+          "change_type"
+        ],
+        "title": "EDLVideoChange",
         "type": "object"
       },
       "ErrorBody": {
@@ -3203,6 +3449,25 @@
         "title": "ReviewScoresSummary",
         "type": "object"
       },
+      "ScopedTokenResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_in"
+        ],
+        "title": "ScopedTokenResponse",
+        "type": "object"
+      },
       "Segment": {
         "additionalProperties": false,
         "properties": {
@@ -4047,6 +4312,13 @@
         "title": "VideoTrackItem",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -4106,6 +4378,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -4207,6 +4489,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -4314,6 +4606,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -4419,6 +4721,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -4571,6 +4883,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -4622,6 +4944,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "List Bgm",
         "tags": [
           "bgm"
@@ -4737,6 +5064,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -4788,6 +5125,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Recommend Bgm",
         "tags": [
           "bgm"
@@ -4835,6 +5177,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -4938,6 +5290,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -4989,6 +5351,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "List Projects"
       },
       "post": {
@@ -5057,6 +5424,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5108,6 +5485,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "New Project"
       }
     },
@@ -5167,6 +5549,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5218,6 +5610,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Read Project"
       }
     },
@@ -5294,6 +5691,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5345,6 +5752,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Run Agents",
         "tags": [
           "agents"
@@ -5428,6 +5840,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5479,6 +5901,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "List Agent Runs",
         "tags": [
           "agents"
@@ -5560,6 +5987,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5611,6 +6048,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Confirm Agents",
         "tags": [
           "agents"
@@ -5656,7 +6098,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EDLDiffResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -5690,6 +6134,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -5742,6 +6196,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Diff Versions",
         "tags": [
           "edl"
@@ -5814,6 +6273,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5865,6 +6334,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Natural Language Edit",
         "tags": [
           "edl"
@@ -5931,6 +6405,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -5982,6 +6466,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "List Versions",
         "tags": [
           "edl"
@@ -6053,6 +6542,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -6104,6 +6603,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Read Version",
         "tags": [
           "edl"
@@ -6183,6 +6687,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -6234,6 +6748,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Patch Version",
         "tags": [
           "edl"
@@ -6322,6 +6841,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -6373,6 +6902,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Render Version",
         "tags": [
           "edl"
@@ -6444,6 +6978,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -6495,6 +7039,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Rollback Version",
         "tags": [
           "edl"
@@ -6595,6 +7144,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -6646,6 +7205,12 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Read Video",
         "tags": [
           "edl"
@@ -6681,7 +7246,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ScopedTokenResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -6715,6 +7282,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -6767,6 +7344,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Issue Video Token",
         "tags": [
           "edl"
@@ -6863,6 +7445,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -6914,6 +7506,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "List Events",
         "tags": [
           "creative"
@@ -6993,6 +7590,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7044,6 +7651,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Extract Events",
         "tags": [
           "creative"
@@ -7116,6 +7728,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7167,6 +7789,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Parse Intent",
         "tags": [
           "creative"
@@ -7251,6 +7878,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7302,6 +7939,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Preview",
         "tags": [
           "materials"
@@ -7368,6 +8010,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7419,6 +8071,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Assets",
         "tags": [
           "materials"
@@ -7520,6 +8177,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
           },
           "409": {
             "content": {
@@ -7648,6 +8315,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7699,6 +8376,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Analyses",
         "tags": [
           "materials"
@@ -7780,6 +8462,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7831,6 +8523,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Retry",
         "tags": [
           "materials"
@@ -7903,6 +8600,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -7954,6 +8661,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Evidence",
         "tags": [
           "materials"
@@ -8090,6 +8802,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8141,6 +8863,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Search",
         "tags": [
           "materials"
@@ -8213,6 +8940,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8264,6 +9001,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Segment",
         "tags": [
           "materials"
@@ -8337,6 +9079,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8388,6 +9140,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Frame",
         "tags": [
           "materials"
@@ -8470,6 +9227,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8521,6 +9288,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Tag",
         "tags": [
           "materials"
@@ -8583,6 +9355,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8634,6 +9416,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Project Metrics",
         "tags": [
           "metrics"
@@ -8694,6 +9481,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8745,6 +9542,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Bundle"
       }
     },
@@ -8812,6 +9614,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8863,6 +9675,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Media Probe"
       }
     },
@@ -8920,6 +9737,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -8971,6 +9798,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Replay"
       }
     },
@@ -9028,6 +9860,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9079,6 +9921,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Seed"
       }
     },
@@ -9146,6 +9993,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9197,6 +10054,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Evidence"
       }
     },
@@ -9260,6 +10122,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9311,6 +10183,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "List Reshoot Tasks",
         "tags": [
           "creative"
@@ -9383,6 +10260,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9434,6 +10321,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Search Events",
         "tags": [
           "creative"
@@ -9513,6 +10405,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9564,6 +10466,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Shooting Checklist",
         "tags": [
           "creative"
@@ -9636,6 +10543,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9687,7 +10604,140 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Analyze Frame",
+        "tags": [
+          "creative"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/shooting/ws-token": {
+      "post": {
+        "operationId": "issue_ws_token_api_v1_projects__project_id__shooting_ws_token_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopedTokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Issue Ws Token",
         "tags": [
           "creative"
         ]
@@ -9749,6 +10799,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9800,6 +10860,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Read Storyboard",
         "tags": [
           "creative"
@@ -9879,6 +10944,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -9930,6 +11005,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Generate Storyboard",
         "tags": [
           "creative"
@@ -10002,6 +11082,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -10053,6 +11143,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Update Reshoot Task",
         "tags": [
           "creative"
@@ -10125,6 +11220,16 @@
             },
             "description": "Not Found"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Method Not Allowed"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -10176,6 +11281,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Fulfill Reshoot Task",
         "tags": [
           "creative"
