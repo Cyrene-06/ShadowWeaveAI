@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import ReplayResults from "./ReplayResults.vue";
 import MaterialWorkspace from "./MaterialWorkspace.vue";
+import StoryboardWorkspace from "./StoryboardWorkspace.vue";
 import { scenarios } from "./presentation";
 import { useWorkspace } from "./store";
 
@@ -295,6 +296,12 @@ async function upload(event: Event) {
             :size="13"
           />
         </a>
+        <a href="#storyboard-workspace"
+          ><AppIcon name="camera" :size="17" />故事板与补拍<AppIcon
+            name="chevron"
+            :size="13"
+          />
+        </a>
         <a href="#media"
           ><AppIcon name="film" :size="17" />媒体探针<AppIcon
             name="chevron"
@@ -385,6 +392,12 @@ async function upload(event: Event) {
       <MaterialWorkspace
         v-if="project"
         :key="project.id"
+        :project-id="project.id"
+        :token="state.token"
+      />
+      <StoryboardWorkspace
+        v-if="project"
+        :key="`story-${project.id}`"
         :project-id="project.id"
         :token="state.token"
       />
