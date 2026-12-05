@@ -9,21 +9,33 @@ from datetime import timezone
 from pathlib import Path
 from uuid import UUID, uuid4, uuid5
 
-import jwt
 from fastapi import FastAPI, Depends, Request, Response, Header, UploadFile, File
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import HTTPConnection
 from pydantic import Field
 from sqlalchemy import select, insert, update, or_
 from sqlalchemy.exc import IntegrityError
 
 from sw_contracts import Contract, Project, EvidenceManifest, ErrorEnvelope, digest
 from sw_contracts.validation import RuleError, resolve_manifest
+from sw_ai.providers import ProviderRegistry, project_usage
+from sw_ai.renderer import get_tts_provider
+from sw_ai.shooting import ShootingAdvisor
 from . import db as tables
-from .auth import passwords, verify_password, issue_tokens, token_hash
+from .auth import (
+    access_identity,
+    bearer_auth,
+    install_token_redaction,
+    issue_tokens,
+    passwords,
+    token_hash,
+    verify_password,
+)
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -47,7 +59,18 @@ class NewProject(Contract):
     scenario: str = Field(pattern="^(campus|travel|family_friends|vlog|organization)$")
 
 
+async def scope_provider_usage(connection: HTTPConnection):
+    project_id = connection.path_params.get("project_id")
+    try:
+        project_id = str(UUID(project_id)) if project_id else None
+    except ValueError:
+        project_id = None
+    with project_usage(project_id):
+        yield
+
+
 def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
+    install_token_redaction()
     artifact_dir = Path(artifact_dir or os.environ.get("ARTIFACT_DIR", ROOT / "artifacts"))
     artifact_dir.mkdir(parents=True, exist_ok=True)
     engine = tables.get_engine(database_url)
@@ -71,23 +94,37 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
         secret = secret_path.read_text(encoding="utf-8")
     if len(secret) < 32:
         raise RuntimeError("JWT_SECRET must be at least 32 characters")
-    origins = os.environ.get(
+    configured_origins = os.environ.get(
         "WEB_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080",
-    ).split(",")
+    )
+    origins = [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
+    wildcard_origin = "*" in origins
+    trusted_origins = set(origins) - {"*"}
     app = FastAPI(
         title="ShadowWeaveAI Phase One",
         version="0.1.0",
-        responses={code: {"model": ErrorEnvelope} for code in (401, 403, 404, 409, 413, 422, 429, 503)},
+        dependencies=[Depends(scope_provider_usage)],
+        responses={code: {"model": ErrorEnvelope} for code in (401, 403, 404, 405, 409, 413, 422, 429, 503)},
     )
     app.state.engine = engine
     app.state.artifact_dir = artifact_dir
+    # One provider bundle + one shooting advisor per app, so a test or a deployment can
+    # swap the VLM without touching module globals (see ProviderRegistry).
+    app.state.providers = ProviderRegistry()
+    app.state.shooting_advisor = ShootingAdvisor(
+        vlm_getter=lambda: app.state.providers.vlm
+    )
+    # One TTS provider per app: MOCK_AI=true (default) synthesises a local WAV, so a
+    # render never needs network access or an API key.
+    app.state.tts_provider = get_tts_provider(cost_meter=app.state.providers.cost_meter)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=origins,
-        allow_credentials=True,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+        allow_origins=["*"] if wildcard_origin else origins,
+        allow_credentials=not wildcard_origin,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Range"],
+        expose_headers=["Content-Range", "Accept-Ranges", "Content-Length", "X-Request-ID"],
     )
     attempts = defaultdict(deque)
 
@@ -99,9 +136,10 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
         response.headers["Cache-Control"] = "no-store"
         return response
 
-    def error(request, status, code, message):
+    def error(request, status, code, message, *, headers=None):
         return JSONResponse(
             status_code=status,
+            headers=headers,
             content={
                 "error": {"code": code, "message": message, "retryable": status in {429, 503}, "details": []},
                 "request_id": request.state.request_id,
@@ -122,6 +160,13 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
         }.get(exc.code, 422)
         return error(request, status, exc.code, str(exc))
 
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request, exc):
+        code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 416: "RANGE_NOT_SATISFIABLE"}.get(
+            exc.status_code, "HTTP_ERROR"
+        )
+        return error(request, exc.status_code, code, str(exc.detail), headers=exc.headers)
+
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         # Do not echo the body: it may contain passwords or tokens.
@@ -132,21 +177,12 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
             yield db
 
     def authenticate(request, db):
-        header = request.headers.get("Authorization", "")
-        try:
-            if not header.startswith("Bearer "):
-                raise ValueError()
-            claims = jwt.decode(
-                header[7:], secret, algorithms=["HS256"], audience="shadowweave-api", issuer="shadowweave"
-            )
-            uid = str(UUID(claims["sub"]))
-        except (jwt.PyJWTError, ValueError, KeyError):
-            raise RuleError("UNAUTHENTICATED", "A valid access token is required")
+        uid = access_identity(request.headers, secret)
         if not db.execute(select(tables.users.c.id).where(tables.users.c.id == uid)).first():
             raise RuleError("UNAUTHENTICATED", "User does not exist")
         return uid
 
-    def user(request: Request, db=Depends(db_session)):
+    def user(request: Request, db=Depends(db_session), _credentials=Depends(bearer_auth)):
         return authenticate(request, db)
 
     def project_access(db, project_id, uid, write=False):
@@ -230,7 +266,7 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
         raw = body.refresh_token or request.cookies.get("sw_refresh")
         if not raw:
             raise RuleError("UNAUTHENTICATED", "Refresh token required")
-        if body.refresh_token is None and request.headers.get("Origin") not in origins:
+        if body.refresh_token is None and request.headers.get("Origin") not in trusted_origins:
             raise RuleError("FORBIDDEN", "Cookie refresh requires a trusted Origin")
         row = (
             db.execute(
@@ -541,6 +577,32 @@ def create_app(database_url=None, artifact_dir=None, replay_enabled=None):
     from .materials import material_routes
 
     app.include_router(material_routes(artifact_dir, engine, db_session, user, authenticate, project_access))
+
+    from .creative import creative_routes
+
+    app.include_router(
+        creative_routes(
+            engine, db_session, user, project_access,
+            app.state.providers, app.state.shooting_advisor, jwt_secret=secret,
+        )
+    )
+
+    # Phase 6-8: preset BGM library, the LangGraph director, EDL versions/rendering
+    # and the quantitative dashboard. Each router reuses the same auth closure.
+    from .agents import agent_routes
+    from .bgm import bgm_routes
+    from .edl import edl_routes
+    from .metrics import metrics_routes
+
+    app.include_router(bgm_routes(engine, db_session, user))
+    app.include_router(agent_routes(engine, db_session, user, project_access, app.state.providers))
+    app.include_router(
+        edl_routes(
+            engine, db_session, user, authenticate, project_access, app.state.providers,
+            artifact_dir, app.state.tts_provider, jwt_secret=secret,
+        )
+    )
+    app.include_router(metrics_routes(engine, db_session, user, project_access, app.state.providers))
     return app
 
 

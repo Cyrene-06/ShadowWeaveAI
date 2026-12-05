@@ -20,8 +20,13 @@ from sqlalchemy import (
     create_engine,
     event,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from sw_contracts.validation import RuleError
+
+from .agents_schema import phase_six_schema
+from .creative_schema import phase_three_schema
 from .media_schema import phase_two_schema
 
 metadata = MetaData()
@@ -168,6 +173,10 @@ replay_datasets = Table(
 
 media_catalog, media_runs, media_observations, media_tags = phase_two_schema(metadata)
 
+life_events, segment_embeddings, project_intents, storyboards, reshoot_tasks = phase_three_schema(metadata)
+
+bgm_tracks, agent_runs, edl_versions = phase_six_schema(metadata)
+
 
 def get_engine(url=None):
     url = url or os.environ.get("DATABASE_URL", "sqlite:///artifacts/phase-one.sqlite3")
@@ -175,10 +184,22 @@ def get_engine(url=None):
     if url.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")
-        def foreign_keys(conn, _):
+        def sqlite_pragmas(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("PRAGMA busy_timeout=30000")
+            # SQLite reports an empty main filename for in-memory and temporary databases.
+            if any(name == "main" and path for _, name, path in conn.execute("PRAGMA database_list")):
+                conn.execute("PRAGMA journal_mode=WAL").fetchone()
 
     return engine
+
+
+def insert_version(db, statement):
+    """Insert a version allocated from the current project head."""
+    try:
+        db.execute(statement)
+    except IntegrityError as exc:
+        raise RuleError("VERSION_CONFLICT", "A concurrent request allocated this version") from exc
 
 
 @contextmanager

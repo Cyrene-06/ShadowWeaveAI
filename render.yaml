@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: shadowweave-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: "staging"
+      - key: MOCK_AI
+        value: "true"
+      - key: ENABLE_PHASE_ONE_REPLAY
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_ORIGINS
+        value: "*"
+      - key: SW_RUN_MEDIA_WORKER
+        value: "true"

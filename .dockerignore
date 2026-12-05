@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!requirements.lock.txt
+!alembic.ini
+!packages/
+!packages/**
+!services/
+!services/**
+!examples/
+!examples/phase-1/
+!examples/phase-1/**
+**/__pycache__
+**/*.py[cod]
+**/.env*
+**/*.key
+**/*.pem
